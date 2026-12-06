@@ -1,4 +1,4 @@
-/* Ujian index.html — School Timetable Extension v4 (GitHub Pages)
+/* Ujian index.html — School Timetable Extension v4.1 (GitHub Pages)
    Aliran: hantar .roz SEBENAR -> My Submissions (Menunggu) -> Admin PIN 202020 ->
    taip 3000 -> tekan Generate TERUS (tiada ketikan lain) -> Sedia ->
    pautan <a> muat turun hidup -> refresh (JSDOM baharu, IndexedDB sama) ->
@@ -254,7 +254,56 @@ function makeDom() {
   dom2.window.setRoz(bad);
   check("fail bukan .roz ditolak", txt(dom2.document, "#submitMsg").includes("Only *.roz"));
 
+  console.log("== 12. v4.1: tahun semasa dikesan automatik ==");
+  const CY = new Date().getFullYear();
+  const dom3 = makeDom();
+  await sleep(400);
+  check("dom baharu: medan tahun tunjuk tahun semasa (" + CY + ")", dom3.document.getElementById("setYear").value === String(CY));
+  check("dom baharu: nota penjana sebut tahun semasa", txt(dom3.document, "#genNote").includes(String(CY)));
+  check("dom baharu: tiada tahun tersimpan lagi", dom3.window.localStorage.getItem("ste_year") === null);
+  check("butang 'Tahun semasa' wujud", !!dom3.document.querySelector('button[onclick="useCurrentYear()"]'));
+  dom3.window.go("submit");
+  dom3.document.getElementById("fCode").value = "CUR1234";
+  dom3.document.getElementById("fShort").value = "SKC";
+  const roz3 = new dom3.window.File([rozBuf], "SK_SELAMA_2026.roz", { type: "application/octet-stream" });
+  dom3.window.setRoz(roz3);
+  await dom3.window.submitRequest();
+  await sleep(200);
+  const rowsD = await dom3.window.dbAll();
+  const sub3 = rowsD.find(s => s.code === "CUR1234");
+  check("permohonan tahun-semasa disimpan", !!sub3);
+  dom3.window.go("admin");
+  dom3.document.getElementById("adminPin").value = "202020";
+  dom3.window.adminLogin();
+  await sleep(200);
+  await dom3.window.renderAdmin();
+  await sleep(200);
+  const gen3 = dom3.document.querySelector('#adminList [data-action="generate"][data-id="' + sub3.id + '"]');
+  check("butang Generate permohonan baharu wujud", !!gen3);
+  gen3.dispatchEvent(new dom3.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  let ready3 = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(50);
+    const rows = await dom3.window.dbAll();
+    const s = rows.find(r => r.id === sub3.id);
+    if (s && s.status === "ready") { ready3 = true; break; }
+  }
+  check("Generate tanpa sentuh tahun: status jadi Sedia", ready3);
+  const rowsE = await dom3.window.dbAll();
+  const sub3b = rowsE.find(s => s.id === sub3.id);
+  const spl3 = sub3b && sub3b.files.spl ? Buffer.from(await sub3b.files.spl.arrayBuffer()) : null;
+  check("Generate tanpa sentuh tahun: main.spl int32@28 == tahun semasa (" + CY + ")", spl3 && spl3.readInt32LE(28) === CY);
+  dom3.document.getElementById("setYear").value = "3000";
+  dom3.document.getElementById("setYear").dispatchEvent(new dom3.window.Event("change", { bubbles: true }));
+  await sleep(50);
+  check("override 3000 disimpan (atasi auto)", dom3.window.localStorage.getItem("ste_year") === "3000");
+  dom3.window.useCurrentYear();
+  await sleep(50);
+  check("'Tahun semasa': medan kembali ke tahun semasa", dom3.document.getElementById("setYear").value === String(CY));
+  check("'Tahun semasa': simpanan kembali ke tahun semasa", dom3.window.localStorage.getItem("ste_year") === String(CY));
+  check("tiada ralat jsdom dalam sesi dom3", dom3.errors.length === 0);
+
   console.log("\nRalat jsdom (dom1):", errors.length ? errors : "tiada");
   console.log(`\nRINGKASAN: ${pass} lulus, ${fail} gagal`);
-  process.exit(fail || errors.length || dom2.errors.length ? 1 : 0);
+  process.exit(fail || errors.length || dom2.errors.length || dom3.errors.length ? 1 : 0);
 })().catch(e => { console.error("Ujian ranap:", e); process.exit(1); });

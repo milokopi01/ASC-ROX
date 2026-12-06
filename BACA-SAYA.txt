@@ -1,5 +1,5 @@
 ====================================================================
-SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4 (PERCUMA)
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.1 (PERCUMA)
 PAKEJ GITHUB PAGES — AUTO-GENERATE .rox + main.spl IKUT TAHUN
 ====================================================================
 App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
@@ -13,7 +13,7 @@ Kandungan zip:
   manifest.json  — info PWA (install)
   sw.js          — service worker (offline, cache ste-v4)
   BACA-SAYA.txt  — fail ini
-  _test/test.js  — ujian jsdom (66 semakan, lulus)
+  _test/test.js  — ujian jsdom (78 semakan, lulus)
 
 --------------------------------------------------------------------
 KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
@@ -33,7 +33,12 @@ disediakan: deploy fail-fail ini ke GitHub Pages.
 --------------------------------------------------------------------
 APA YANG BERUBAH DALAM v4 (berbanding v2)
 --------------------------------------------------------------------
-1. Tahun Lanjutan: 1900–9999 (dulu 2000–2100). Lalai kekal 2027.
+v4.1 — Tahun semasa dikesan automatik: Tahun Lanjutan kini lalai
+kepada tahun kalendar semasa dari tarikh peranti (bukan lagi
+2027 tetap). Admin masih boleh ubah tahun itu (1900–9999) dan
+simpanan admin mengatasi nilai auto. Butang "Tahun semasa" di
+Settings kembalikan tahun ke tahun semasa dan simpan.
+1. Tahun Lanjutan: 1900–9999 (dulu 2000–2100). Lalai: tahun semasa.
    Contoh: 2027, 2030, 3000 — ditulis ke main.spl sebagai int32
    pada offset bait 28.
 2. Baiki "ketikan Generate ditelan": handler 'change' medan tahun
@@ -86,7 +91,8 @@ asal (seperti yang portal ini jana automatik).
 --------------------------------------------------------------------
 Admin > Settings:
   - Tahun Lanjutan: apa-apa tahun 1900–9999 (cth 2027, 2030,
-    3000). Lalai 2027. Disimpan dalam pelayar admin.
+    3000). Lalai: tahun semasa (dikesan automatik dari tarikh
+    peranti). Disimpan dalam pelayar admin.
   - Templat main.spl: templat kosong aSc sudah terbina dalam
     app. Admin boleh ganti dengan upload main.spl lain (sekali).
 
@@ -184,13 +190,17 @@ tukar PIN selepas deploy jika tidak mahu orang lain nampak.
 --------------------------------------------------------------------
 6) UJIAN (sudah dijalankan 2026-12-07)
 --------------------------------------------------------------------
-node _test/test.js — 66/66 lulus (jsdom + fake-indexeddb):
+node _test/test.js — 78/78 lulus (jsdom + fake-indexeddb):
 hantar .roz sebenar SK_SELAMA_2026 (402,017 bait) → Generate
 tahun 3000 terus selepas taip (55ms, nod butang tidak dibina
 semula) → main.spl 16,781 bait int32@28 = 3000, .rox SHA-256
 sama dengan .roz asal → pautan <a> blob: + download + toast →
 refresh simulasi kekal Ready → PIN salah ditolak, fail bukan
 .roz ditolak, tahun 1899/10000 ditolak, upload manual lulus.
+v4.1 (12 semakan baharu): dom baharu tunjuk tahun semasa 2026
+sebagai lalai, Generate tanpa sentuh tahun tulis 2026 ke
+main.spl offset 28, override 3000 masih menang, butang
+"Tahun semasa" kembalikan ke 2026.
 Perlukan: node + jsdom + fake-indexeddb (lihat _test/test.js).
 
-v4 — 2026-12-07
+v4.1 — 2026-12-07

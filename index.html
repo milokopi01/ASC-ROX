@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw8QKDKJsGLHykSpT55P88zpuiqd6Nuo4WTiJhLHXHkaszLvIU282MKWM6Ve0zXS_3T/exec"; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
+<script>const WEB_APP_URL = ""; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>School Timetable Extension &amp; File Delivery</title>
 <meta name="description" content="Free school timetable extension and file delivery: submit your school code, short name and .roz file, and download your main.spl and .rox files.">
@@ -212,10 +212,10 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
         <h2>Auto-Generate Settings</h2>
         <p class="sub">When you tap “Generate” on a submission, the app builds the .rox and main.spl automatically for that customer — no manual file upload needed.</p>
         <div class="grid2">
-          <div class="field"><label for="setYear">Tahun Lanjutan (Target Year)</label><input type="text" id="setYear" inputmode="numeric" autocomplete="off" style="text-transform:none"><div class="hint">Any year from 1900 to 9999, e.g. 2027, 2030, 3000. Written into main.spl.</div></div>
+          <div class="field"><label for="setYear">Tahun Lanjutan (Target Year)</label><input type="text" id="setYear" inputmode="numeric" autocomplete="off" style="text-transform:none"><div class="hint">Auto-detected: the current year on this device. Change it if needed — any year from 1900 to 9999, e.g. 2030, 3000. Written into main.spl.</div></div>
           <div class="field"><label>Templat main.spl</label><div class="small" id="tplStatus" style="padding:13px 0">Blank aSc template (built-in).</div><div class="hint">To replace it, upload a main.spl file here (one time). The year is written into the template at byte offset 28.</div><input type="file" id="inTpl" accept=".spl" style="margin-top:8px"></div>
         </div>
-        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveYear()">Save Year</button></div>
+        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveYear()">Save Year</button> <button class="btn btn-sec btn-sm" onclick="useCurrentYear()">Tahun semasa</button></div>
         <div id="yearMsg"></div>
       </div>
     </div>
@@ -228,7 +228,7 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Confirm</h3><p id="modalText"></p><div class="macts"><button class="btn btn-sec btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-pri btn-sm" id="modalOk" style="background:var(--red)">Delete</button></div></div></div>
 <script>
 "use strict";
-/* School Timetable Extension & File Delivery — v4 (GitHub Pages)
+/* School Timetable Extension & File Delivery — v4.1 (GitHub Pages)
    Storan demo: IndexedDB (ste_db_v4) — permohonan + fail (Blob/File)
    disimpan dalam pelayar ini dan kekal selepas refresh.
    Jika WEB_APP_URL (baris 5) diisi dengan URL Web App Code.gs, data
@@ -239,7 +239,10 @@ const LS_PIN = "ste_admin_pin";
 const LS_YEAR = "ste_year";
 const LS_TPL = "ste_tpl";
 const DEFAULT_PIN = "202020";
-const DEFAULT_YEAR = 2027;
+/* v4.1: Tahun Lanjutan lalai dikesan automatik dari tarikh peranti
+   (tahun kalendar semasa) — bukan lagi 2027 tetap. Simpanan admin
+   (localStorage ste_year) masih mengatasi nilai auto ini. */
+const DEFAULT_YEAR = new Date().getFullYear();
 const YEAR_MIN = 1900;
 const YEAR_MAX = 9999;
 const MAX_ROZ = 10 * 1024 * 1024;
@@ -492,6 +495,12 @@ function saveYear(){
   const v = parseInt($("setYear").value.trim(), 10);
   if(!setTargetYear(v)){ $("yearMsg").innerHTML = '<div class="notice err">Enter a year between ' + YEAR_MIN + ' and ' + YEAR_MAX + '.</div>'; return; }
   $("yearMsg").innerHTML = '<div class="notice live">✓ Target year saved: <b>' + v + '</b>. New generated files will use this year.</div>';
+}
+/* v4.1: kembalikan Tahun Lanjutan ke tahun semasa (dikesan automatik
+   dari tarikh peranti) dan simpan — membatalkan override admin. */
+function useCurrentYear(){
+  const y = new Date().getFullYear();
+  if(setTargetYear(y)){ $("setYear").value = String(y); $("yearMsg").innerHTML = '<div class="notice live">✓ Target year reset to the current year: <b>' + y + '</b>.</div>'; }
 }
 
 /* ---------- data ---------- */

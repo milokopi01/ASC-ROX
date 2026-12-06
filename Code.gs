@@ -1,5 +1,5 @@
 /**
- * School Timetable Extension & File Delivery — Backend (Code.gs) v4
+ * School Timetable Extension & File Delivery — Backend (Code.gs) v4.1
  * PERCUMA — tiada bayaran / tiada resit.
  */
 const SPREADSHEET_ID = '1ZWsxN0kXIyEemx2nYk0W8XXg1iI14Ma_5ewPqn31kO8';
@@ -77,7 +77,7 @@ function rowToSub_(r) {
 }
 
 function doGet(e) {
-  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v4' });
+  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v4.1' });
 }
 
 function doPost(e) {
