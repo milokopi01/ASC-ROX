@@ -1,11 +1,11 @@
 ====================================================================
-SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.4 (PERCUMA)
-PAKEJ GITHUB PAGES — AUTO-GENERATE .rox + main.spl IKUT TARIKH MULA + MUAT TURUN ZIP
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.5 (PERCUMA)
+PAKEJ GITHUB PAGES — HANTAR .roz SAHAJA, APP JANA main.spl + .rox IKUT TARIKH PILIHAN + MUAT TURUN ZIP
 ====================================================================
 App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
-admin tekan "Generate" — app bina .rox + main.spl automatik
-mengikut Tarikh Mula Relief dalam Tetapan Admin (akhir
-automatik 365 hari), guru muat turun SATU FAIL ZIP
+admin tekan "Generate" — guru hantar fail .roz SAHAJA — app bina .rox + main.spl
+automatik mengikut Tarikh Mula Relief dalam Tetapan Admin
+(akhir automatik 365 hari), guru muat turun SATU FAIL ZIP
 (main.spl + .rox sekali) dari My Submissions. TIADA resit
 bayaran, TIADA bayaran.
 
@@ -13,9 +13,9 @@ Kandungan zip:
   index.html     — app PWA satu fail (URL backend pada BARIS 5)
   Code.gs        — backend Google Apps Script (Sheet + Drive)
   manifest.json  — info PWA (install)
-  sw.js          — service worker (offline, cache ste-v4-4)
+  sw.js          — service worker (offline, cache ste-v4-5)
   BACA-SAYA.txt  — fail ini
-  _test/test.js  — ujian jsdom (123 semakan, lulus)
+  _test/test.js  — ujian jsdom (136 semakan, lulus)
 
 --------------------------------------------------------------------
 KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
@@ -35,6 +35,18 @@ disediakan: deploy fail-fail ini ke GitHub Pages.
 --------------------------------------------------------------------
 APA YANG BERUBAH DALAM v4 (berbanding v2)
 --------------------------------------------------------------------
+v4.5 — .rox turut bawa tahun pilihan:
+Dalam fail .roz/.rox, satu-satunya tempat tahun wujud ialah
+label teks #1167 -> "2026" (di sebelah nama sekolah #1166).
+Generate kini tukar label itu kepada tahun Tarikh Mula (4
+digit ganti 4 digit — panjang fail tidak berubah; untuk
+SK SELAMA 2026 -> 2028, hanya 1 bait berbeza: digit akhir
+'6' -> '8' @ offset 355474). Kalau label tiada atau bukan
+4 digit, .rox kekal salinan bait-demi-bait .roz asal. Selepas
+Generate, app sahkan label .rox sama dengan tahun sasaran
+(cermin kepada pengesahan main.spl v4.4) — kalau tidak
+sepadan, Generate dibatalkan. Aliran guru tidak berubah:
+hantar .roz SAHAJA, admin Generate, guru muat turun ZIP.
 v4.4 — Satu tarikh mula + ZIP + pengawal 1993:
 Admin hanya set Tarikh Mula Relief (lalai hari ini) — Tarikh
 Akhir automatik mula + 364 hari (365 hari), tiada lagi medan
@@ -155,7 +167,7 @@ JANGAN guna fail .rox v1 itu; cara betul ialah .rox = salinan
 asal (seperti yang portal ini jana automatik).
 
 --------------------------------------------------------------------
-2) CARA AUTO-GENERATE BEKERJA (v4.4)
+2) CARA AUTO-GENERATE BEKERJA (v4.5)
 --------------------------------------------------------------------
 Admin > Settings:
   - Tarikh Mula Relief SAHAJA (lalai hari ini). Tarikh Akhir
@@ -169,14 +181,19 @@ Admin > Settings:
     lihat 1A di atas.
 
 Admin > mana-mana permohonan > "Generate .rox + main.spl":
-  1. .rox = salinan bait-demi-bait fail .roz pelanggan
-     (nama: nama .roz asal, hujung .roz -> .rox). Fail .rox
-     sangat sensitif — app TIDAK PERNAH ubah kandungannya.
+  1. .rox = salinan fail .roz pelanggan (nama: nama .roz
+     asal, hujung .roz -> .rox) + label tahun #1167 ditukar
+     kepada tahun Tarikh Mula (cth "2026" -> "2028"; hanya
+     digit yang berbeza berubah — fail kekal 402,017 bait).
+     Selain label itu, .rox TIDAK diubah langsung — app
+     TIDAK PERNAH sentuh kandungan jadual. Kalau .roz tiada
+     label tahun, .rox kekal salinan bait-demi-bait.
   2. main.spl = templat + Tarikh Mula Relief ditulis sebagai
      hari @20, bulan @24, tahun @28 (disahkan baca-balik).
      SELEPAS itu app sahkan sekali lagi bait demi bait bahawa
      tarikh itu betul-betul tertulis — kalau tahun masih 1993,
-     Generate dibatalkan dan tiada fail disimpan.
+     Generate dibatalkan dan tiada fail disimpan. Label tahun
+     .rox disahkan sama (kalau tidak sepadan, batalkan juga).
   3. ZIP dibina (main.spl + .rox, kaedah STORE + CRC32) dan
      disimpan bersama fail-fail itu; status jadi "Ready" —
      guru muat turun SATU ZIP dari My Submissions (butang
@@ -281,18 +298,20 @@ tukar PIN selepas deploy jika tidak mahu orang lain nampak.
 --------------------------------------------------------------------
 6) UJIAN (sudah dijalankan 2026-12-07)
 --------------------------------------------------------------------
-node _test/test.js — 123/123 lulus (jsdom + fake-indexeddb):
+node _test/test.js — 136/136 lulus (jsdom + fake-indexeddb):
 hantar .roz sebenar SK_SELAMA_2026 (402,017 bait) → set
 tarikh mula 1 Dis 2028 (akhir automatik 30 Nov 2029) →
 Generate terus (nod butang tidak dibina semula) → main.spl
 16,781 bait int32@20=1, @24=12, @28=2028 (hanya bait 24, 28
-berubah dari templat), .rox SHA-256 sama dengan .roz asal →
-ZIP KBA1008_SKS_Extension.zip (main.spl + .rox, CRC32 sah,
+berubah dari templat), .rox label tahun #1167 = "2028"
+(hanya 1 bait berbeza dari .roz asal: digit akhir @355474)
+→ ZIP KBA1008_SKS_Extension.zip (main.spl + .rox, CRC32 sah,
 disahkan sistem 'unzip -t' + 'unzip -p' bebas) → pautan <a>
 blob: + download + toast → refresh simulasi kekal Ready →
 PIN salah ditolak, fail bukan .roz ditolak, upload manual
 lulus (templat kosong 1993 ditolak, main.spl penuh seller
-diterima).
+diterima); unit applyRoxYear (tanpa penanda / nilai bukan
+digit = tidak diubah) + verifyRoxYear lulus.
 v4.2 (13 semakan baharu): dom baharu tunjuk hari ini sebagai
 lalai (mula hari ini, akhir +364 hari), Generate tanpa sentuh
 tarikh tulis hari ini ke kepala main.spl, override tarikh
@@ -301,5 +320,6 @@ templat tersuai main.spl PENUH seller (44,304 bait) → Generate
 hasilkan fail penuh (ada "SK SELAMA", tarikh 1/12/2028).
 Perlukan: node + jsdom + fake-indexeddb (lihat _test/test.js).
 
-v4.4 — 2026-12-07 (satu tarikh mula + ZIP + pengawal 1993;
-ujian 123/123; Code.gs v4.3 — deploy semula New version)
+v4.5 — 2026-12-07 (.rox bawa tahun pilihan; ujian 136/136;
+Code.gs kekal v4.3 — tiada perubahan backend, jangan deploy
+semula kalau v4.3 sudah deploy)

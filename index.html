@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxHBy-ViC-83Qs9LZ9QEtqOuwBEPM7EFVSyfDDhzmEJRLT8acRbm8AN1XIa7-jCi9Xd/exec"; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
+<script>const WEB_APP_URL = ""; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>School Timetable Extension &amp; File Delivery</title>
 <meta name="description" content="Free school timetable extension and file delivery: submit your school code, short name and .roz file, and download your main.spl and .rox files.">
@@ -240,7 +240,7 @@ footer{margin-top:44px;text-align:center;color:var(--muted);font-size:13px}
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Confirm</h3><p id="modalText"></p><div class="macts"><button class="btn btn-sec btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-pri btn-sm" id="modalOk" style="background:var(--red)">Delete</button></div></div></div>
 <script>
 "use strict";
-/* School Timetable Extension & File Delivery — v4.4 (GitHub Pages)
+/* School Timetable Extension & File Delivery — v4.5 (GitHub Pages)
    Storan demo: IndexedDB (ste_db_v4) — permohonan + fail (Blob/File)
    disimpan dalam pelayar ini dan kekal selepas refresh.
    Jika WEB_APP_URL (baris 5) diisi dengan URL Web App Code.gs, data
@@ -532,9 +532,53 @@ function updateTplStatus(prefix){
   const when = t ? (" — tarikh asal " + t.day + "/" + t.month + "/" + t.year + " (diganti dengan Tarikh Mula semasa Generate)") : "";
   el.textContent = (prefix || (localStorage.getItem(LS_TPL) ? "Custom template saved (uploaded by admin)" : "Blank aSc template (built-in)")) + when + ".";
 }
-function buildRox(rozFile){
+/* v4.5: .rox turut bawa tahun yang dipilih. Dalam fail .roz/.rox, satu-satunya
+   tempat tahun wujud ialah label teks #1167 -> "2026" (di sebelah nama sekolah
+   #1166). Label itu disimpan sebagai rentetan berawalan panjang: 0x05 "#1167"
+   0x04 "2026". Tukar 4 digit itu kepada tahun sasaran (4 digit ganti 4 digit —
+   panjang fail tidak berubah, struktur tidak terusik). Kalau label tiada atau
+   nilainya bukan 4 digit, .rox kekal salinan bait-demi-bait .roz asal. */
+function findRoxYearLabel(u8){
+  const marker = [0x23, 0x31, 0x31, 0x36, 0x37]; // "#1167"
+  for(let i = 0; i + marker.length + 5 <= u8.length; i++){
+    let ok = true;
+    for(let j = 0; j < marker.length; j++) if(u8[i + j] !== marker[j]){ ok = false; break; }
+    if(!ok) continue;
+    const lenPos = i + marker.length;
+    if(u8[lenPos] !== 4) continue; // nilai label mesti 4 aksara (tahun YYYY)
+    let digits = true;
+    for(let k = 1; k <= 4; k++){ const c = u8[lenPos + k]; if(c < 0x30 || c > 0x39){ digits = false; break; } }
+    if(digits) return lenPos + 1; // offset digit tahun
+  }
+  return -1;
+}
+function applyRoxYear(rozBytes, targetYear){
+  const y = String(targetYear);
+  if(!/^\d{4}$/.test(y)) return {bytes: rozBytes, changed: false};
+  const at = findRoxYearLabel(rozBytes);
+  if(at < 0) return {bytes: rozBytes, changed: false};
+  const out = new Uint8Array(rozBytes);
+  for(let k = 0; k < 4; k++) out[at + k] = y.charCodeAt(k);
+  return {bytes: out, changed: true};
+}
+async function roxYearLabel(file){
+  const u8 = new Uint8Array(await file.arrayBuffer());
+  const at = findRoxYearLabel(u8);
+  if(at < 0) return null;
+  return String.fromCharCode(u8[at], u8[at+1], u8[at+2], u8[at+3]);
+}
+/* v4.5: sahkan label tahun .rox (kalau ada) sama dengan tahun sasaran — cermin
+   kepada verifySplDates untuk main.spl. */
+async function verifyRoxYear(roxFile, targetYear){
+  const y = await roxYearLabel(roxFile);
+  if(y === null) return true;
+  return y === String(targetYear);
+}
+async function buildRox(rozFile, targetYear){
   const name = /\.roz$/i.test(rozFile.name || "") ? rozFile.name.replace(/\.roz$/i, ".rox") : ((rozFile.name || "timetable") + ".rox");
-  return new File([rozFile], name, {type: rozFile.type || "application/octet-stream"});
+  const rozBytes = new Uint8Array(await rozFile.arrayBuffer());
+  const r = applyRoxYear(rozBytes, targetYear);
+  return new File([r.bytes], name, {type: rozFile.type || "application/octet-stream"});
 }
 /* ---------- ZIP (STORE, tanpa mampatan) ----------
    .rox ialah fail binari yang sudah padat — mampatan tidak berbaloi,
@@ -608,11 +652,13 @@ async function generateForSubmission(id){
       rozFile = new File([base64ToBlob(d.rozBase64, "application/octet-stream")], d.rozName || sub.rozName || "timetable.roz", {type: "application/octet-stream"});
     }
     if(!rozFile) throw new Error("The .roz file for this submission is not available.");
-    const rox = buildRox(rozFile);
+    const rox = await buildRox(rozFile, start.getFullYear());
     const spl = buildMainSpl(start);
     /* v4.4: sahkan tarikh BETUL-BETUL tertulis — kalau fail masih 1993
        (templat mentah), batalkan sebelum sesiapa muat turun. */
     if(!(await verifySplDates(spl, start))) throw new Error("main.spl was not written correctly (year is still 1993?) — Generate cancelled, no file was saved.");
+    /* v4.5: sahkan label tahun .rox (kalau ada) sama dengan tahun sasaran. */
+    if(!(await verifyRoxYear(rox, start.getFullYear()))) throw new Error(".rox year label was not updated correctly — Generate cancelled, no file was saved.");
     const zip = new File([await buildExtensionZip(spl, rox)], zipFileName(sub), {type: "application/zip"});
     sub.startDate = isoDate(start); sub.endDate = isoDate(end);
     if(isLive()){

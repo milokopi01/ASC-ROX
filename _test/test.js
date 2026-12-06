@@ -1,4 +1,4 @@
-/* Ujian index.html — School Timetable Extension v4.4 (GitHub Pages)
+/* Ujian index.html — School Timetable Extension v4.5 (GitHub Pages)
    Aliran: hantar .roz SEBENAR -> My Submissions (Menunggu) -> Admin PIN 202020 ->
    set tarikh mula 1 Dis 2028 -> tekan Generate TERUS (tiada ketikan lain) -> Sedia ->
    pautan <a> muat turun hidup -> refresh (JSDOM baharu, IndexedDB sama) ->
@@ -49,6 +49,12 @@ function parseZip(buf){
     off += 46 + nlen + elen + clen;
   }
   return {count, entries};
+}
+function byteDiff(a, b){
+  if(!a || !b || a.length !== b.length) return null;
+  const d = [];
+  for(let i = 0; i < a.length; i++) if(a[i] !== b[i]) d.push(i);
+  return d;
 }
 function crc32test(bytes){
   let table = crc32test._t;
@@ -197,7 +203,9 @@ function makeDom() {
   check("permohonan simpan tarikh mula/akhir", sub && sub.startDate === "2028-12-01" && sub.endDate === "2029-11-30");
   const roxBuf = sub && sub.files.rox ? Buffer.from(await sub.files.rox.arrayBuffer()) : null;
   check(".rox: nama jadi .rox", sub && sub.files.rox && sub.files.rox.name === "SK_SELAMA_2026.rox");
-  check(".rox: SHA-256 sama dengan .roz asal", roxBuf && crypto.createHash("sha256").update(roxBuf).digest("hex") === ROZ_SHA);
+  check(".rox: label tahun #1167 jadi 2028 (v4.5)", sub && sub.files.rox && (await window.roxYearLabel(sub.files.rox)) === "2028");
+  check(".rox: hanya 1 bait berubah dari .roz asal (digit akhir label tahun)", roxBuf && (() => { const d = byteDiff(roxBuf, rozBuf); return d && d.length === 1 && d[0] === 355474; })());
+  check(".rox: 4 bait itu eja '2028'", roxBuf && roxBuf.slice(355471, 355475).toString() === "2028");
   check(".rox: saiz 402017", roxBuf && roxBuf.length === 402017);
   const zipBuf = sub && sub.files.zip ? Buffer.from(await sub.files.zip.arrayBuffer()) : null;
   check("ZIP: fail zip disimpan", !!zipBuf && zipBuf.length > 0);
@@ -206,16 +214,17 @@ function makeDom() {
   check("ZIP: struktur sah (EOCD + 2 entri)", !!zp && zp.count === 2);
   check("ZIP: entri main.spl + SK_SELAMA_2026.rox", !!zp && zp.entries[0].name === "main.spl" && zp.entries[1].name === "SK_SELAMA_2026.rox");
   check("ZIP: CRC32 setiap entri sepadan", !!zp && zp.entries.every(e => crc32test(e.data) === e.crc));
-  check("ZIP: .rox dalam ZIP sama bait dengan .roz asal", !!zp && crypto.createHash("sha256").update(zp.entries[1].data).digest("hex") === ROZ_SHA);
+  check("ZIP: .rox dalam ZIP label tahun 2028", !!zp && zp.entries[1].data.slice(355471, 355475).toString() === "2028");
+  check("ZIP: .rox dalam ZIP hanya 1 bait berbeza dari .roz asal", !!zp && (() => { const d = byteDiff(zp.entries[1].data, rozBuf); return d && d.length === 1 && d[0] === 355474; })());
   check("ZIP: main.spl dalam ZIP kepala 1/12/2028", !!zp && zp.entries[0].data.readInt32LE(20) === 1 && zp.entries[0].data.readInt32LE(24) === 12 && zp.entries[0].data.readInt32LE(28) === 2028);
   let unzipOk = false, unzipRoxOk = false;
   if(zipBuf){
     fs.writeFileSync("/tmp/ste-test-extension.zip", zipBuf);
     try { const t = execSync("unzip -t /tmp/ste-test-extension.zip 2>&1", {encoding: "utf8"}); unzipOk = /No errors detected/.test(t); } catch(e){ unzipOk = false; }
-    try { const r = execSync("unzip -p /tmp/ste-test-extension.zip SK_SELAMA_2026.rox 2>/dev/null"); unzipRoxOk = crypto.createHash("sha256").update(r).digest("hex") === ROZ_SHA; } catch(e){ unzipRoxOk = false; }
+    try { const r = execSync("unzip -p /tmp/ste-test-extension.zip SK_SELAMA_2026.rox 2>/dev/null"); const dd = byteDiff(r, rozBuf); unzipRoxOk = r.slice(355471, 355475).toString() === "2028" && dd && dd.length === 1 && dd[0] === 355474; } catch(e){ unzipRoxOk = false; }
   }
   check("ZIP: 'unzip -t' sistem sahkan OK (CRC bebas)", unzipOk);
-  check("ZIP: 'unzip -p' .rox SHA sama (sistem bebas)", unzipRoxOk);
+  check("ZIP: 'unzip -p' .rox label 2028 + 1 bait berbeza (sistem bebas)", unzipRoxOk);
 
   console.log("== 7. Pautan muat turun fail terjana ==");
   const zipA = document.querySelector('#adminList a[data-action="download"][data-kind="zip"]');
@@ -249,7 +258,7 @@ function makeDom() {
   const splBuf2 = rows3[0] && rows3[0].files.spl ? Buffer.from(await rows3[0].files.spl.arrayBuffer()) : null;
   check("selepas refresh: main.spl masih 1/12/2028", splBuf2 && splBuf2.readInt32LE(20) === 1 && splBuf2.readInt32LE(24) === 12 && splBuf2.readInt32LE(28) === 2028);
   const roxBuf2 = rows3[0] && rows3[0].files.rox ? Buffer.from(await rows3[0].files.rox.arrayBuffer()) : null;
-  check("selepas refresh: .rox masih SHA sama", roxBuf2 && crypto.createHash("sha256").update(roxBuf2).digest("hex") === ROZ_SHA);
+  check("selepas refresh: .rox label masih 2028", roxBuf2 && roxBuf2.slice(355471, 355475).toString() === "2028");
   dom2.window.go("my");
   dom2.document.getElementById("myCode").value = "KBA1008";
   await dom2.window.loadMine();
@@ -460,6 +469,20 @@ function makeDom() {
   check("verifySplDates: fail janaan 1/12/2028 SAH", await window.verifySplDates(sub.files.spl, new window.Date(2028, 11, 1)) === true);
   check("verifySplDates: templat 1993 TIDAK SAH untuk 7/12/2026", await window.verifySplDates(tplFile14, new window.Date(2026, 11, 7)) === false);
   check("zipFileName: KBA1008_SKS_Extension.zip", window.zipFileName({code: "KBA1008", shortName: "SKS"}) === "KBA1008_SKS_Extension.zip");
+  check("findRoxYearLabel: offset digit tahun fail sebenar 355471", window.findRoxYearLabel(new window.Uint8Array(rozBuf)) === 355471);
+  const r2028 = window.applyRoxYear(new window.Uint8Array(rozBuf), 2028);
+  check("applyRoxYear: label ditukar (changed=true)", r2028.changed === true);
+  check("applyRoxYear: hanya 1 bait berbeza (digit akhir)", (() => { const d = byteDiff(Buffer.from(r2028.bytes), rozBuf); return d && d.length === 1 && d[0] === 355474; })());
+  check("applyRoxYear: 4 bait itu eja '2028'", Buffer.from(r2028.bytes).slice(355471, 355475).toString() === "2028");
+  const rNoMarker = window.applyRoxYear(new window.Uint8Array([1, 2, 3, 4]), 2028);
+  check("applyRoxYear: tanpa penanda #1167 — tidak diubah", rNoMarker.changed === false && rNoMarker.bytes.length === 4);
+  const noDigit = new window.Uint8Array([0x05, 0x23, 0x31, 0x31, 0x36, 0x37, 0x04, 0x41, 0x42, 0x43, 0x44]);
+  check("applyRoxYear: nilai bukan digit — tidak diubah", window.applyRoxYear(noDigit, 2028).changed === false);
+  const rozFile14 = new window.File([rozBuf], "SK_SELAMA_2026.roz", { type: "application/octet-stream" });
+  check("roxYearLabel: fail .roz asal baca '2026'", (await window.roxYearLabel(rozFile14)) === "2026");
+  check("roxYearLabel: fail .rox janaan baca '2028'", (await window.roxYearLabel(sub.files.rox)) === "2028");
+  check("verifyRoxYear: .rox janaan SAH untuk 2028", (await window.verifyRoxYear(sub.files.rox, 2028)) === true);
+  check("verifyRoxYear: .rox janaan TIDAK SAH untuk 2027", (await window.verifyRoxYear(sub.files.rox, 2027)) === false);
 
   console.log("\nRalat jsdom (dom1):", errors.length ? errors : "tiada");
   console.log(`\nRINGKASAN: ${pass} lulus, ${fail} gagal`);
