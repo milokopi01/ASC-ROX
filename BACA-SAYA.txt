@@ -1,0 +1,192 @@
+====================================================================
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4 (PERCUMA)
+PAKEJ GITHUB PAGES — AUTO-GENERATE .rox + main.spl IKUT TAHUN
+====================================================================
+App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
+admin tekan "Generate" — app bina .rox + main.spl automatik
+mengikut tahun dalam Tetapan Admin, guru muat turun dari
+My Submissions. TIADA resit bayaran, TIADA bayaran.
+
+Kandungan zip:
+  index.html     — app PWA satu fail (URL backend pada BARIS 5)
+  Code.gs        — backend Google Apps Script (Sheet + Drive)
+  manifest.json  — info PWA (install)
+  sw.js          — service worker (offline, cache ste-v4)
+  BACA-SAYA.txt  — fail ini
+  _test/test.js  — ujian jsdom (66 semakan, lulus)
+
+--------------------------------------------------------------------
+KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
+--------------------------------------------------------------------
+Link awam muse.ai jalankan app dalam iframe sandbox yang MENYEKAT
+muat turun blob — butang Download tunjuk mesej "Memuat turun…"
+tetapi fail tidak sampai ke komputer (disahkan ujian live
+2026-12-07: Generate + simpan data lulus, download gagal).
+Itu had persekitaran hosting, bukan pepijat kod — tiada baiki
+kod boleh melepasi sekatan itu selagi app duduk di link muse.ai.
+
+GitHub Pages ialah hosting biasa (halaman penuh, bukan iframe
+sandbox) — di sana pautan muat turun <a> berfungsi seperti
+biasa dan fail sampai ke folder Downloads. Sebab itu pakej ini
+disediakan: deploy fail-fail ini ke GitHub Pages.
+
+--------------------------------------------------------------------
+APA YANG BERUBAH DALAM v4 (berbanding v2)
+--------------------------------------------------------------------
+1. Tahun Lanjutan: 1900–9999 (dulu 2000–2100). Lalai kekal 2027.
+   Contoh: 2027, 2030, 3000 — ditulis ke main.spl sebagai int32
+   pada offset bait 28.
+2. Baiki "ketikan Generate ditelan": handler 'change' medan tahun
+   kini HANYA simpan tahun + kemas kini nota penjana — ia tidak
+   lagi membina semula senarai admin. Semua tindakan admin
+   (Generate, Upload, Delete, muat turun) lalu SATU pendengar
+   klik pada bekas senarai yang stabil, jadi klik tidak hilang
+   bila senarai dilukis semula. Taip tahun lepas tu terus tekan
+   Generate pun jalan.
+3. Muat turun: setiap kawalan muat turun kini elemen <a> sebenar
+   dengan href blob: + atribut download (klik natif, bukan
+   a.click() sintetik), dengan pautan "Open in new tab" untuk
+   setiap fail, dan toast "Memuat turun <fail>…" pada setiap
+   ketikan. URL blob dicache dan tidak ditarik balik selagi fail
+   tersenarai (pepijat v4 Space: "Open in new tab" main.spl buka
+   tab kosong kerana URL ditarik balik terlalu awal).
+4. Storan demo: localStorage -> IndexedDB (ste_db_v4). Permohonan
+   + fail disimpan sebagai binari dan kekal selepas refresh.
+   NOTA: data v2 dalam pelayar (localStorage) TIDAK dibawa ke v4
+   — permohonan lama perlu dihantar semula sekali sahaja.
+5. PIN admin kekal 202020. Templat main.spl terbina dalam tidak
+   berubah (16,781 bait, SHA-256 e78a0c03…). .rox kekal salinan
+   bait-demi-bait .roz. Aliran Upload manual seller dikekalkan.
+
+--------------------------------------------------------------------
+1) APA YANG SELLER BUAT (KAJIAN 2026-12-07 — BUKTI FAIL)
+--------------------------------------------------------------------
+Dibandingkan fail seller dengan fail asal Naim:
+- 1796574773_SK_SELAMA_2026.rox vs SK_SELAMA_2026.roz:
+  SAIZ SAMA (402,017 bait), SHA-256 SAMA, 0 BAIT BERBEZA.
+  => .rox seller = salinan bait-demi-bait .roz asal, cuma nama
+     ditukar .roz -> .rox. Tahun TIDAK diubah dalam .roz.
+- main-ff42f50e.spl (44,304 bait) vs main.spl templat (16,781):
+  Fail seller dibina oleh aSc sendiri — ia mengandungi data
+  jadual yang diimport (guru, kelas PPKI 1 SAGA / 3 WIRA /
+  5 EXORA, bilik, subjek), dan TAHUN pada:
+     int32 pada offset bait 28 = 2026
+     (templat kosong: 1993 pada offset yang sama — dan itu
+     satu-satunya kemunculan nilai itu dalam setiap fail).
+  => Tahun extension hidup dalam main.spl (offset 28),
+     BUKAN dalam .roz.
+
+PEMBETULAN: Zip v1 saya sebelum ini (SK_SELAMA_2027.rox)
+mengubah 1 bait tahun dalam .roz — itu BUKAN cara seller.
+JANGAN guna fail .rox v1 itu; cara betul ialah .rox = salinan
+asal (seperti yang portal ini jana automatik).
+
+--------------------------------------------------------------------
+2) CARA AUTO-GENERATE BEKERJA (v4)
+--------------------------------------------------------------------
+Admin > Settings:
+  - Tahun Lanjutan: apa-apa tahun 1900–9999 (cth 2027, 2030,
+    3000). Lalai 2027. Disimpan dalam pelayar admin.
+  - Templat main.spl: templat kosong aSc sudah terbina dalam
+    app. Admin boleh ganti dengan upload main.spl lain (sekali).
+
+Admin > mana-mana permohonan > "Generate .rox + main.spl":
+  1. .rox = salinan bait-demi-bait fail .roz pelanggan
+     (nama: nama .roz asal, hujung .roz -> .rox).
+  2. main.spl = templat kosong + tahun pilihan ditulis sebagai
+     int32 pada offset bait 28 (disahkan baca-balik).
+  3. Kedua-dua fail disimpan pada permohonan itu, status jadi
+     "Ready" — guru muat turun dari My Submissions.
+
+JUJUR: main.spl auto ialah templat KOSONG + tahun — ia TIDAK
+mengandungi data jadual sekolah seperti fail penuh seller
+(import data hanya boleh dibuat dalam aSc sendiri). Guru perlu
+pautkan/import jadual dalam aSc Substitution, ATAU admin muat
+naik main.spl penuh dari seller melalui "Upload manual".
+
+JUJUR (tahun jauh): tahun 3000 (dan 2099) BELUM pernah diuji
+dalam aSc — aSc rasminya guna satu fail Substitution untuk satu
+tahun persekolahan (365 hari). Kalau aSc tolak fail tahun jauh,
+guna tahun semasa dan lanjutkan setiap tahun melalui portal.
+
+PERINGATAN NAMA FAIL: main.spl penuh dari seller menyimpan
+nama fail .rox di dalamnya (cth "1796574773_SK SELAMA 2026.rox").
+Jika guna main.spl seller, guru MESTI muat turun .rox dengan
+nama yang sama tepat — jangan tukar nama fail itu.
+
+--------------------------------------------------------------------
+3) DEPLOY PENUH (GURU ↔ ADMIN MERENTAS PERANTI)
+--------------------------------------------------------------------
+A. Backend (sekali sahaja — jika belum deploy, atau deploy
+   semula sebagai New version jika sudah deploy Code.gs v1):
+   1. Buat Google Sheet baharu.
+   2. Extensions > Apps Script > padam kod lama > tampal Code.gs ini.
+   3. Deploy > New deployment > Web app. Execute as: Me.
+      Who has access: Anyone.
+   4. Salin URL Web App (/exec).
+   Nota: Code.gs ini sudah ada action getRoz (admin ambil semula
+   fail .roz dari Drive untuk Generate). Jika sudah deploy v1,
+   deploy semula sebagai New version dengan Code.gs ini (URL
+   kekal sama).
+
+B. App (GitHub Pages — WAJIB untuk muat turun berfungsi):
+   1. Buat repo GitHub baharu (cth school-timetable-extension).
+   2. Muat naik index.html + manifest.json + sw.js ke repo.
+   3. Settings > Pages > Branch: main, Folder: / (root) >
+      Save. Tunggu 1–2 minit.
+   4. Buka index.html, tampal URL Web App pada BARIS 5:
+      const WEB_APP_URL = "https://script.google.com/macros/s/.../exec";
+      (Kosongkan = Mod Demo: data hanya dalam pelayar itu.)
+   5. Muat naik semula index.html yang sudah diisi URL itu.
+   6. Buka link GitHub Pages (https://<nama>.github.io/<repo>/).
+      Paparan atas akan tunjuk "Connected" bila backend betul.
+
+C. Semak:
+   1. Guru: Submit Request > Kod Sekolah (cth ABC1234),
+      Nama Pendek (cth SKAS), fail .roz (maks 10 MB) > Submit.
+   2. Admin: tab Admin > PIN 202020 > Settings > tetapkan
+      Tahun Lanjutan (cth 3000) > Save Year.
+   3. Admin: pada permohonan > taip tahun, TERUS tekan
+      "Generate .rox + main.spl" > status jadi Ready.
+   4. Guru: My Submissions > kod sekolah > tekan Download
+      main.spl dan .rox — fail mesti sampai ke folder
+      Downloads komputer/telefon.
+   5. Uji dalam aSc: buka .rox dalam aSc TimeTables (data
+      lengkap), buka main.spl dalam aSc Substitution.
+   6. Refresh page: permohonan Ready mesti kekal (IndexedDB).
+
+--------------------------------------------------------------------
+4) PIN ADMIN
+--------------------------------------------------------------------
+PIN lalai v4: 202020 (sama untuk Mod Demo dan deploy).
+Tukar selepas log masuk: Admin > Settings > Change PIN.
+Dalam versi deploy, PIN disimpan dalam Script Properties (ADMIN_PIN).
+NOTA: PIN dipaparkan pada kad log masuk admin itu sendiri —
+tukar PIN selepas deploy jika tidak mahu orang lain nampak.
+
+--------------------------------------------------------------------
+5) HAD
+--------------------------------------------------------------------
+- .roz maks 10 MB.
+- Mod Demo (tanpa URL backend): data hanya dalam pelayar itu
+  (IndexedDB) — guru dan admin mesti guna pelayar/peranti yang
+  sama. Deploy backend untuk kongsi merentas peranti.
+- Tahun: 1900–9999.
+- Setiap sekolah hanya nampak permohonannya sendiri dengan
+  memasukkan kod sekolahnya di My Submissions.
+- Data v2 (localStorage) tidak dibawa ke v4 — hantar semula
+  permohonan lama sekali sahaja selepas naik taraf.
+
+--------------------------------------------------------------------
+6) UJIAN (sudah dijalankan 2026-12-07)
+--------------------------------------------------------------------
+node _test/test.js — 66/66 lulus (jsdom + fake-indexeddb):
+hantar .roz sebenar SK_SELAMA_2026 (402,017 bait) → Generate
+tahun 3000 terus selepas taip (55ms, nod butang tidak dibina
+semula) → main.spl 16,781 bait int32@28 = 3000, .rox SHA-256
+sama dengan .roz asal → pautan <a> blob: + download + toast →
+refresh simulasi kekal Ready → PIN salah ditolak, fail bukan
+.roz ditolak, tahun 1899/10000 ditolak, upload manual lulus.
+Perlukan: node + jsdom + fake-indexeddb (lihat _test/test.js).
+
+v4 — 2026-12-07

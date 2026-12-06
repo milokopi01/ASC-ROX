@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>const WEB_APP_URL = ""; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>School Timetable Extension &amp; File Delivery</title>
+<meta name="description" content="Free school timetable extension and file delivery: submit your school code, short name and .roz file, and download your main.spl and .rox files.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<style>
+:root{--bg:#edf1f7;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--blue-d:#1d4ed8;--blue-soft:#eff6ff;--green:#15803d;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--red:#b91c1c;--red-soft:#fef2f2;--radius:20px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+a{color:var(--blue)}
+button{font-family:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 64px}
+header.top{position:sticky;top:0;z-index:20;background:rgba(237,241,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em}
+.brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900}
+nav.tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+nav.tabs button{border:1px solid transparent;background:transparent;color:var(--ink);font-weight:700;font-size:14px;padding:9px 13px;border-radius:999px;cursor:pointer}
+nav.tabs button.on{background:#fff;border-color:var(--line);color:var(--blue);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.badge-free{display:inline-block;background:var(--green-soft);color:var(--green);border:1px solid #bbf7d0;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;letter-spacing:.04em}
+.hero{text-align:center;padding:44px 12px 8px}
+.hero h1{font-size:clamp(30px,5.5vw,52px);line-height:1.08;margin:0 0 14px;letter-spacing:-.03em}
+.hero p{max-width:640px;margin:0 auto;color:var(--muted);font-size:17px}
+.hero .cta{margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:13px 20px;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none}
+.btn-pri{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.28)}
+.btn-pri:hover{background:var(--blue-d)}
+.btn-sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-ghost{background:transparent;color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn-sm{padding:9px 14px;font-size:14px;border-radius:10px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.step .no{color:var(--blue);font-weight:900;font-size:14px;letter-spacing:.05em}
+.step h3{margin:8px 0 6px;font-size:17px}
+.step p{margin:0;color:var(--muted);font-size:14.5px}
+.step p b{color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:18px}
+.card h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+.card .sub{color:var(--muted);font-size:14.5px;margin:0 0 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field label{display:block;font-weight:700;font-size:13.5px;margin:0 0 6px}
+.field input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:13px 14px;font-size:16px;background:#fff;color:var(--ink)}
+.field input[type=text]:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.field input{ text-transform:uppercase }
+.field .hint{color:var(--muted);font-size:12.5px;margin-top:6px}
+.drop{border:2px dashed #cbd5e1;border-radius:16px;padding:26px 16px;text-align:center;cursor:pointer;background:#f8fafc;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--blue);background:var(--blue-soft)}
+.drop .ic{font-size:30px}
+.drop .t1{font-weight:800;margin-top:8px}
+.drop .t2{color:var(--muted);font-size:13px;margin-top:2px}
+.drop input{display:none}
+.filechip{display:none;margin-top:10px;background:var(--blue-soft);border:1px solid #bfdbfe;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700}
+.filechip.show{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.filechip button{border:0;background:transparent;color:var(--red);font-weight:800;cursor:pointer;font-size:14px}
+.status{display:inline-block;font-size:12.5px;font-weight:800;padding:4px 11px;border-radius:999px}
+.st-wait{background:var(--amber-soft);color:var(--amber);border:1px solid #fde68a}
+.st-ready{background:var(--green-soft);color:var(--green);border:1px solid #bbf7d0}
+.sub-item{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.sub-item .row1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sub-item .code{font-weight:900;font-size:17px}
+.sub-item .meta{color:var(--muted);font-size:13.5px;margin-top:4px}
+.sub-item .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.muted{color:var(--muted)}
+.small{font-size:13.5px}
+.notice{border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px}
+.notice.demo{background:var(--amber-soft);border:1px solid #fde68a;color:#78350f}
+.notice.live{background:var(--green-soft);border:1px solid #bbf7d0;color:#14532d}
+.notice.err{background:var(--red-soft);border:1px solid #fecaca;color:#7f1d1d}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;justify-content:center}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 20px;text-align:center;min-width:130px}
+.stat b{font-size:24px;display:block}
+.stat span{color:var(--muted);font-size:12.5px;font-weight:700}
+table.list{width:100%;border-collapse:collapse;font-size:14.5px}
+table.list th,table.list td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
+table.list th{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+.pinbox{max-width:420px;margin:0 auto;text-align:center}
+.pinbox input[type=password],.pinbox input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:14px;font-size:18px;text-align:center;letter-spacing:.3em}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:18px;padding:22px;max-width:420px;width:100%}
+.modal h3{margin:0 0 8px}
+.modal p{color:var(--muted);margin:0 0 18px}
+.modal .macts{display:flex;gap:10px;justify-content:flex-end}
+footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
+@media (max-width:720px){.steps{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.hero{padding-top:30px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><span class="logo">▦</span><span>School Timetable<br style="display:none"> Extension</span></div>
+  <span class="badge-free">FREE • PERCUMA</span>
+  <nav class="tabs" id="tabs">
+    <button data-view="home" class="on">Home</button>
+    <button data-view="submit">Submit Request</button>
+    <button data-view="my">My Submissions</button>
+    <button data-view="admin">Admin</button>
+  </nav>
+</div></header>
+
+<div class="wrap">
+  <!-- ============ HOME ============ -->
+  <section id="view-home">
+    <div class="hero">
+      <h1>School Timetable<br>Extension &amp; File Delivery</h1>
+      <p>Submit your school code, short name and timetable <b>.roz</b> file. Once processed by the administrator, download your <b>main.spl</b> and <b>*.rox</b> files directly. Free — no payment needed.</p>
+      <div class="cta">
+        <button class="btn btn-pri" onclick="go('submit')">Submit Request →</button>
+        <button class="btn btn-sec" onclick="go('my')">My Submissions</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="stTotal">0</b><span>Total submissions</span></div>
+        <div class="stat"><b id="stReady">0</b><span>Ready to download</span></div>
+        <div class="stat"><b id="stWait">0</b><span>Waiting for admin</span></div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="no">01</span><h3>Teacher submits details</h3><p>Enter school code (e.g. <b>ABB6070</b>), short name (e.g. <b>SKAS</b>) and upload your <b>*.roz</b> file. Free — no payment slip needed.</p></div>
+      <div class="step"><span class="no">02</span><h3>Admin uploads 2 files</h3><p>The administrator processes your timetable and uploads <b>main.spl</b> and <b>*.rox</b> for your school.</p></div>
+      <div class="step"><span class="no">03</span><h3>Instant teacher download</h3><p>Grab both <b>main.spl</b> and <b>*.rox</b> from <b>My Submissions</b> — just enter your school code.</p></div>
+    </div>
+    <div class="card">
+      <h2>How it works</h2>
+      <p class="sub">Your .roz file is used only to prepare your main.spl and *.rox files. Nothing is shared with other schools — each school sees only its own submissions by entering its own school code.</p>
+      <p class="small muted">File limits: .roz up to 10 MB. Admin files: main.spl (.spl) and *.rox (.rox). If the status is still “Waiting for admin”, the files are not ready yet — please check again later.</p>
+      <div id="modeNotice"></div>
+    </div>
+  </section>
+
+  <!-- ============ SUBMIT ============ -->
+  <section id="view-submit" hidden>
+    <div class="card">
+      <h2>Submit School Extension Request</h2>
+      <p class="sub">Enter your school code, short name and timetable .roz file. Free — no payment slip needed.</p>
+      <h3 style="margin:18px 0 4px">01. School Identification</h3>
+      <p class="sub">Enter your official school code and short abbreviation.</p>
+      <div class="grid2">
+        <div class="field"><label for="fCode">School Code</label><input type="text" id="fCode" placeholder="ABC1234" maxlength="12" autocomplete="off"><div class="hint">Example: ABC1234</div></div>
+        <div class="field"><label for="fShort">School Name (Short)</label><input type="text" id="fShort" placeholder="SKAS" maxlength="12" autocomplete="off"><div class="hint">Example: SKAS</div></div>
+      </div>
+      <h3 style="margin:22px 0 4px">02. Timetable File (*.roz)</h3>
+      <p class="sub">Upload your school .roz file (up to 10 MB).</p>
+      <div class="drop" id="dropRoz" tabindex="0" role="button" aria-label="Upload .roz file">
+        <div class="ic">⇪</div><div class="t1">Select .roz file or drop here</div><div class="t2">Accepted format: *.roz · Max 10 MB</div>
+        <input type="file" id="inRoz" accept=".roz">
+      </div>
+      <div class="filechip" id="chipRoz"><span id="chipRozName"></span><button type="button" onclick="clearRoz()">Remove ✕</button></div>
+      <div id="submitMsg"></div>
+      <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-pri" id="btnSubmit" onclick="submitRequest()">Submit Request →</button>
+        <button class="btn btn-sec" onclick="go('my')">Check My Submissions</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MY SUBMISSIONS ============ -->
+  <section id="view-my" hidden>
+    <div class="card">
+      <h2>My Submissions</h2>
+      <p class="sub">Enter your school code to see your submissions and download your main.spl and *.rox files.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input type="text" id="myCode" placeholder="ABC1234" maxlength="12" autocomplete="off" style="flex:1;min-width:180px;border:1px solid #cbd5e1;border-radius:12px;padding:13px 14px;font-size:16px;text-transform:uppercase">
+        <button class="btn btn-pri" onclick="loadMine()">Check Status</button>
+      </div>
+      <div id="myList" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- ============ ADMIN ============ -->
+  <section id="view-admin" hidden>
+    <div class="card" id="adminLogin">
+      <div class="pinbox">
+        <h2>Admin Access</h2>
+        <p class="sub">Enter the admin PIN to manage submissions and upload files.</p>
+        <input type="password" id="adminPin" placeholder="••••••" autocomplete="off" onkeydown="if(event.key==='Enter')adminLogin()">
+        <div style="margin-top:14px"><button class="btn btn-pri" onclick="adminLogin()">Log In as Admin</button></div>
+        <p class="small muted" style="margin-top:14px">Default PIN is 202020 — change it in Admin → Settings after logging in.</p>
+      </div>
+    </div>
+    <div id="adminPanel" hidden>
+      <div class="card">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <h2 style="flex:1">Admin — All Submissions</h2>
+          <select id="adminFilter" onchange="renderAdmin()" style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:14px">
+            <option value="all">All</option><option value="wait">Waiting</option><option value="ready">Ready</option>
+          </select>
+          <button class="btn btn-sec btn-sm" onclick="adminLogout()">Log Out</button>
+        </div>
+        <p class="sub">Download the school's .roz file, then upload main.spl and *.rox to mark the submission ready.</p>
+        <p class="small muted" id="genNote"></p>
+        <div id="adminList"></div>
+      </div>
+      <div class="card">
+        <h2>Settings</h2>
+        <p class="sub">Change the admin PIN. Keep it private — anyone with the PIN can upload files.</p>
+        <div class="grid2">
+          <div class="field"><label for="pinOld">Current PIN</label><input type="text" id="pinOld" placeholder="202020" autocomplete="off" style="text-transform:none"></div>
+          <div class="field"><label for="pinNew">New PIN</label><input type="text" id="pinNew" placeholder="New PIN (min 4 digits)" autocomplete="off" style="text-transform:none"></div>
+        </div>
+        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="changePin()">Change PIN</button></div>
+        <div id="pinMsg"></div>
+      </div>
+      <div class="card">
+        <h2>Auto-Generate Settings</h2>
+        <p class="sub">When you tap “Generate” on a submission, the app builds the .rox and main.spl automatically for that customer — no manual file upload needed.</p>
+        <div class="grid2">
+          <div class="field"><label for="setYear">Tahun Lanjutan (Target Year)</label><input type="text" id="setYear" inputmode="numeric" autocomplete="off" style="text-transform:none"><div class="hint">Any year from 1900 to 9999, e.g. 2027, 2030, 3000. Written into main.spl.</div></div>
+          <div class="field"><label>Templat main.spl</label><div class="small" id="tplStatus" style="padding:13px 0">Blank aSc template (built-in).</div><div class="hint">To replace it, upload a main.spl file here (one time). The year is written into the template at byte offset 28.</div><input type="file" id="inTpl" accept=".spl" style="margin-top:8px"></div>
+        </div>
+        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveYear()">Save Year</button></div>
+        <div id="yearMsg"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>School Timetable Extension &amp; File Delivery • Free • main.spl + *.rox</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Confirm</h3><p id="modalText"></p><div class="macts"><button class="btn btn-sec btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-pri btn-sm" id="modalOk" style="background:var(--red)">Delete</button></div></div></div>
+<script>
+"use strict";
+/* School Timetable Extension & File Delivery — v4 (GitHub Pages)
+   Storan demo: IndexedDB (ste_db_v4) — permohonan + fail (Blob/File)
+   disimpan dalam pelayar ini dan kekal selepas refresh.
+   Jika WEB_APP_URL (baris 5) diisi dengan URL Web App Code.gs, data
+   dikongsi guru↔admin melalui Google Sheet + Drive. */
+const DB_NAME = "ste_db_v4";
+const DB_STORE = "subs";
+const LS_PIN = "ste_admin_pin";
+const LS_YEAR = "ste_year";
+const LS_TPL = "ste_tpl";
+const DEFAULT_PIN = "202020";
+const DEFAULT_YEAR = 2027;
+const YEAR_MIN = 1900;
+const YEAR_MAX = 9999;
+const MAX_ROZ = 10 * 1024 * 1024;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = ts => new Date(ts).toLocaleString("en-GB", {day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"});
+const uid = () => "STE-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
+const isLive = () => typeof WEB_APP_URL === "string" && WEB_APP_URL.trim().length > 0;
+let toastTimer = null;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 3200); }
+function go(view){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  ["home","submit","my","admin"].forEach(v => { $("view-" + v).hidden = (v !== view); });
+  if(view === "home") renderHome();
+  if(view === "my") renderMineFromCache();
+  if(view === "admin") renderAdmin();
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
+
+/* ---------- storan demo (IndexedDB) ----------
+   Permohonan + fail disimpan sebagai binari (ArrayBuffer) dalam
+   IndexedDB, bukan base64 dalam localStorage — fail 10 MB tidak
+   lagi terhad oleh had localStorage (~5 MB), dan data kekal
+   selepas refresh. Fail disimpan sebagai rekod
+   {__file, name, type, lastModified, data: ArrayBuffer} kerana
+   ArrayBuffer disalin dengan sempurna oleh structured clone
+   IndexedDB dalam semua pelayar; semasa baca, rekod dibina
+   semula jadi objek File supaya seluruh app terus guna File. */
+let dbPromise = null;
+function dbOpen(){
+  if(dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore(DB_STORE, {keyPath: "id"}); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("Cannot open IndexedDB"));
+    req.onblocked = () => reject(new Error("IndexedDB is blocked (another tab is using it)"));
+  });
+  return dbPromise;
+}
+async function fileToRecord(f){
+  return {__file: true, name: f.name, type: f.type || "application/octet-stream",
+    lastModified: f.lastModified || Date.now(), data: await f.arrayBuffer()};
+}
+function recordToFile(r){
+  if(!r || !r.__file) return r || null;
+  return new File([r.data], r.name, {type: r.type, lastModified: r.lastModified});
+}
+function rehydrateSub(s){
+  const files = {};
+  for(const k of Object.keys(s.files || {})) files[k] = recordToFile(s.files[k]);
+  return Object.assign({}, s, {files});
+}
+async function dbPut(sub){
+  const copy = Object.assign({}, sub, {files: {}});
+  for(const k of Object.keys(sub.files || {})){
+    const f = sub.files[k];
+    copy.files[k] = f ? await fileToRecord(f) : null;
+  }
+  const db = await dbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, "readwrite");
+    tx.objectStore(DB_STORE).put(copy);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Cannot save submission"));
+  });
+}
+async function dbAll(){
+  const db = await dbOpen();
+  const rows = await new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_STORE, "readonly").objectStore(DB_STORE).getAll();
+    rq.onsuccess = () => resolve(rq.result || []);
+    rq.onerror = () => reject(rq.error || new Error("Cannot read submissions"));
+  });
+  return rows.map(rehydrateSub);
+}
+async function dbDel(id){
+  const db = await dbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, "readwrite");
+    tx.objectStore(DB_STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Cannot delete submission"));
+  });
+}
+function getPin(){ return localStorage.getItem(LS_PIN) || DEFAULT_PIN; }
+function setPin(p){ localStorage.setItem(LS_PIN, p); }
+
+/* ---------- backend Apps Script ---------- */
+async function api(action, payload){
+  const res = await fetch(WEB_APP_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(Object.assign({action}, payload || {}))});
+  const data = await res.json();
+  if(data && data.error) throw new Error(data.error);
+  return data;
+}
+function fileToBase64(file){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1] || "");
+    r.onerror = () => reject(new Error("Cannot read file"));
+    r.readAsDataURL(file);
+  });
+}
+function base64ToBlob(b64, mime){
+  const bin = atob(b64); const arr = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], {type: mime || "application/octet-stream"});
+}
+
+/* ---------- muat turun: pautan <a> sebenar ----------
+   Setiap kawalan muat turun ialah elemen <a> dengan href blob:
+   (mod demo) atau URL Drive (mod live) dan atribut download —
+   pengguna ketuk pautan itu sendiri (klik natif), BUKAN
+   a.click() sintetik yang disekat oleh iframe sandbox.
+   URL blob: dicache dan TIDAK ditarik balik selagi fail itu
+   masih tersenarai — menarik balik terlalu awal menyebabkan
+   "Buka dalam tab baharu" buka tab kosong (pepijat v4 Space). */
+const blobUrlCache = {};
+function blobUrlFor(sub, kind){
+  const f = sub.files && sub.files[kind];
+  if(!f) return "";
+  const key = sub.id + ":" + kind;
+  const sig = (f.name || "") + "|" + f.size + "|" + (f.lastModified || 0);
+  const c = blobUrlCache[key];
+  if(c && c.sig === sig) return c.url;
+  if(c) URL.revokeObjectURL(c.url);
+  const url = URL.createObjectURL(f);
+  blobUrlCache[key] = {url, sig};
+  return url;
+}
+function dropBlobUrls(id){
+  Object.keys(blobUrlCache).forEach(k => {
+    if(k.indexOf(id + ":") === 0){ URL.revokeObjectURL(blobUrlCache[k].url); delete blobUrlCache[k]; }
+  });
+}
+function onDownloadTap(a){
+  const name = a.getAttribute("download") || a.textContent.trim();
+  if(window.self !== window.top){
+    toast("Muat turun disekat oleh pelayar — cuba Buka dalam tab baharu");
+  } else {
+    toast("Memuat turun " + name + "…");
+  }
+}
+function dlAnchor(sub, kind, label, cls){
+  const f = sub.files && sub.files[kind];
+  let url = "", name = "";
+  if(isLive()){
+    url = sub[kind + "Url"] || "";
+    name = kind === "spl" ? "main.spl" : kind === "rox" ? (sub.roxName || "timetable.rox") : (sub.rozName || "timetable.roz");
+  } else {
+    if(!f) return "";
+    url = blobUrlFor(sub, kind);
+    name = f.name;
+  }
+  if(!url) return "";
+  const liveAttrs = isLive() ? ' target="_blank" rel="noopener"' : "";
+  return '<span style="display:inline-flex;flex-direction:column;gap:2px;align-items:flex-start">'
+    + '<a class="btn ' + cls + ' btn-sm" href="' + esc(url) + '" download="' + esc(name) + '"' + liveAttrs + ' data-action="download" data-id="' + esc(sub.id) + '" data-kind="' + kind + '">' + label + '</a>'
+    + '<a class="small" href="' + esc(url) + '" target="_blank" rel="noopener" data-action="open" data-id="' + esc(sub.id) + '" data-kind="' + kind + '">Open in new tab</a>'
+    + '</span>';
+}
+
+/* ---------- auto-generate: .roz -> .rox + main.spl ----------
+   Bukti dari fail seller (2026-12-07):
+   - .rox seller = salinan bait-demi-bait .roz asal (0 bait berbeza).
+     Jadi .rox = fail .roz yang sama, cuma nama ditukar .roz -> .rox.
+   - Tahun extension TIDAK ada dalam .roz — ia dalam main.spl:
+     int32 pada offset bait 28 (templat kosong: 1993, fail seller: 2026).
+     Tukar int32 itu kepada tahun pilihan = extension tahun tersebut.
+   - main.spl auto = templat kosong + tahun ditulis pada offset 28.
+     Ia TIDAK mengandungi data jadual sekolah (import data jadual
+     seperti fail seller hanya boleh dibuat dalam aSc sendiri).
+     Untuk main.spl penuh dari seller, guna "Upload manual". */
+const MAIN_SPL_TEMPLATE_B64 = "lQAAAG0BAAAhAQAAAAAAAAAAAAABAAAAAQAAAMkHAAABAAAADlVua25vd24gcmVhc29uAAEtAAAAAMXS8BO3JiAvAwAAAAxVbmtub3duIHR5cGUAAS1FMjAwAAAAAAAAAAAAAAAAIOza283IPpYAAAAAAAAAAAAAAAABAAAABE1vdmUUVGhlIGxlc3NvbiB3YXMgbW92ZWQCLT4yMDA3AAAAAAEAAAAAAAAANIECfTlBGYIAAAAAAAAAAAAAAAABAAAAC1N1cGVydmlzaW9uAAtTdXBlcnZpc2lvbkUyMDAAAAAAAAAAAAEAAACejn06OujxtAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABtAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAAAAAA3VW5mb3J0dW5hdGVseSwgZm9sbG93aW5nIHRlYWNoZXJzIHdpbGwgbm90IHRlYWNoIHRvZGF5OgEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAAAAAAAAAAAA0AAAAKAAAAAwAAAAoAAAA0AAAAHgAAADcAAADA8vz/fwAAAAoAAAAAAAAAfwAAAB4AAAAgTgAAAQAAAAlDYW5jZWxsZWQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC//////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwvwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L//////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwv/////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC//////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwvwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L//////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwv/////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC//////wAAAAAAAAAAAAAAAAAA8L8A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AQEAAAAAAAAAAAAAAAAAAAAIAAAABE5vdGUAAAAAAAAAAAAAAABkAAAAZAAAAP////8AAAAAAADwvwAAAAAAAQEAAAAAAAAAAAAAAAAAAAALAAAACUNsYXNzcm9vbQAAAAAAAAAAAQAAAGQAAABkAAAA/////wAAAAAAAPC/AAAAAAABAQAAAAAAAAAAAAAAAAAAAAwAAAAFR3JvdXAAAAAAAAAAAAEAAABkAAAAZAAAAP////8AAAAAAADwvwAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAEAAAACAAAAAAAAAP////8AAAAA/////wAAAAABAAAAAQAAAAAAAAAAAAAA/////wAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAD/////AAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAP////8AAAAA/////wAAAAABAAAAAQAAAAAAAAAAAAAA/////wAAAAD/////AAAAAAEAAAABAAAAAAAAAAAAAAD/////AAAAAP////8AAAAABgAAAAEAAAACAAAAAAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAAADwAAAAAAAAAHAAAAKAAAAAEAAAADAAAAAQAAAAcAAADIAAAAAQAAAAMAAAACAAAABwAAAJYAAAABAAAAAwAAAAMAAAAHAAAAZAAAAAEAAAADAAAABAAAAAcAAABkAAAAAQAAAAMAAAAFAAAABwAAAGQAAAABAAAAAwAAAAgAAAABAAAAGQAAAAEAAAADAAAAAAAAAAEAAAAoAAAAAQAAAAMAAAABAAAAAQAAAGQAAAAAAAAAAwAAAAIAAAABAAAAZAAAAAEAAAADAAAAAwAAAAEAAABaAAAAAQAAAAMAAAAEAAAAAQAAAGQAAAABAAAAAwAAAAUAAAABAAAAZAAAAAAAAAADAAAABwAAAAEAAABkAAAAAQAAAAMAAAAGAAAAAQAAAGQAAAABAAAAAwAAAAgAAAAAAAAAAgAAAAEAAAABAAAAAwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAAAAAAAAAAAARNb3ZlAQAAAAAAAAAAAAAAAAAFAAAAAAAAAAEAADdVbmZvcnR1bmF0ZWx5LCBmb2xsb3dpbmcgdGVhY2hlcnMgd2lsbCBub3QgdGVhY2ggdG9kYXk6D0Fic2VudCBjbGFzc2VzOg1BYnNlbnQgcm9vbXM6AAAAAAAAAAABAAAAAQAAN1VuZm9ydHVuYXRlbHksIGZvbGxvd2luZyB0ZWFjaGVycyB3aWxsIG5vdCB0ZWFjaCB0b2RheToPQWJzZW50IGNsYXNzZXM6DUFic2VudCByb29tczoAAAAAAAAAAAYAAAABAAA3VW5mb3J0dW5hdGVseSwgZm9sbG93aW5nIHRlYWNoZXJzIHdpbGwgbm90IHRlYWNoIHRvZGF5Og9BYnNlbnQgY2xhc3NlczoNQWJzZW50IHJvb21zOgAAAAAAAAAAAgAAAAEAADdVbmZvcnR1bmF0ZWx5LCBmb2xsb3dpbmcgdGVhY2hlcnMgd2lsbCBub3QgdGVhY2ggdG9kYXk6D0Fic2VudCBjbGFzc2VzOg1BYnNlbnQgcm9vbXM6AAAAAAAAAAADAAAAAQAAN1VuZm9ydHVuYXRlbHksIGZvbGxvd2luZyB0ZWFjaGVycyB3aWxsIG5vdCB0ZWFjaCB0b2RheToPQWJzZW50IGNsYXNzZXM6DUFic2VudCByb29tczoAAAAAAAAAANCPxOMHSTh/AAAAAP////8=";
+function getTargetYear(){
+  const y = parseInt(localStorage.getItem(LS_YEAR) || String(DEFAULT_YEAR), 10);
+  return (y >= YEAR_MIN && y <= YEAR_MAX) ? y : DEFAULT_YEAR;
+}
+function updateGenNote(){
+  const el = $("genNote"); if(!el) return;
+  el.textContent = "Generate builds .rox + main.spl automatically using target year " + getTargetYear() + " and the built-in blank main.spl template — or upload seller-made files below instead.";
+}
+function setTargetYear(v){
+  if(!(v >= YEAR_MIN && v <= YEAR_MAX)) return false;
+  localStorage.setItem(LS_YEAR, String(v));
+  updateGenNote();
+  return true;
+}
+function bytesToB64(bytes){
+  let s = ""; const CH = 8192;
+  for(let i = 0; i < bytes.length; i += CH) s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(s);
+}
+function b64ToBytes(b64){
+  const bin = atob(b64); const arr = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
+function getTemplateBytes(){
+  const custom = localStorage.getItem(LS_TPL);
+  return b64ToBytes(custom || MAIN_SPL_TEMPLATE_B64);
+}
+function buildMainSpl(year){
+  const bytes = getTemplateBytes();
+  if(bytes.length < 32) throw new Error("Template main.spl is too short.");
+  const dv = new DataView(bytes.buffer);
+  if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("Template is not a valid blank main.spl (header mismatch).");
+  dv.setInt32(28, year, true);
+  if(dv.getInt32(28, true) !== year) throw new Error("Could not write the year into main.spl.");
+  return new File([bytes], "main.spl", {type: "application/octet-stream"});
+}
+function buildRox(rozFile){
+  const name = /\.roz$/i.test(rozFile.name || "") ? rozFile.name.replace(/\.roz$/i, ".rox") : ((rozFile.name || "timetable") + ".rox");
+  return new File([rozFile], name, {type: rozFile.type || "application/octet-stream"});
+}
+async function generateForSubmission(id){
+  const year = getTargetYear();
+  let sub = window.__subs[id];
+  if(!sub){
+    try { indexSubs(await listAll()); sub = window.__subs[id]; } catch(e){ /* abaikan, semak di bawah */ }
+  }
+  if(!sub){ toast("Submission not found."); return; }
+  try {
+    toast("Generating .rox + main.spl (" + year + ") for " + sub.code + "…");
+    let rozFile = sub.files && sub.files.roz;
+    if(isLive()){
+      const d = await api("getRoz", {id: id, pin: sessionStorage.getItem("ste_pin") || ""});
+      if(!d.rozBase64) throw new Error("The .roz file for this submission is not available.");
+      rozFile = new File([base64ToBlob(d.rozBase64, "application/octet-stream")], d.rozName || sub.rozName || "timetable.roz", {type: "application/octet-stream"});
+    }
+    if(!rozFile) throw new Error("The .roz file for this submission is not available.");
+    const rox = buildRox(rozFile);
+    const spl = buildMainSpl(year);
+    if(isLive()){
+      const up = await api("uploadAdmin", {id: id, pin: sessionStorage.getItem("ste_pin") || "",
+        splName: "main.spl", splBase64: await fileToBase64(spl), roxName: rox.name, roxBase64: await fileToBase64(rox)});
+      sub.status = "ready"; sub.readyAt = Date.now(); sub.roxName = rox.name;
+      sub.splUrl = up.splUrl || ""; sub.roxUrl = up.roxUrl || "";
+    } else {
+      sub.files.spl = spl; sub.files.rox = rox; sub.status = "ready"; sub.readyAt = Date.now(); sub.roxName = rox.name;
+      dropBlobUrls(id);
+      await dbPut(sub);
+    }
+    toast("Ready: " + rox.name + " + main.spl (" + year + ") for " + sub.code + ".");
+    renderAdmin(); renderHome();
+  } catch(e){ toast("Generate failed: " + (e.message || e)); }
+}
+function saveYear(){
+  const v = parseInt($("setYear").value.trim(), 10);
+  if(!setTargetYear(v)){ $("yearMsg").innerHTML = '<div class="notice err">Enter a year between ' + YEAR_MIN + ' and ' + YEAR_MAX + '.</div>'; return; }
+  $("yearMsg").innerHTML = '<div class="notice live">✓ Target year saved: <b>' + v + '</b>. New generated files will use this year.</div>';
+}
+
+/* ---------- data ---------- */
+async function listAll(){
+  if(isLive()){ const d = await api("listAll", {pin: sessionStorage.getItem("ste_admin") || ""}); return d.submissions || []; }
+  return (await dbAll()).sort((a,b) => b.createdAt - a.createdAt);
+}
+async function listByCode(code){
+  if(isLive()){ const d = await api("listByCode", {code}); return d.submissions || []; }
+  return (await dbAll()).filter(s => s.code === code).sort((a,b) => b.createdAt - a.createdAt);
+}
+function statusBadge(s){
+  return s.status === "ready"
+    ? '<span class="status st-ready">✓ Ready to download</span>'
+    : '<span class="status st-wait">… Waiting for admin</span>';
+}
+function subCard(s, isAdmin){
+  const files = s.files || {};
+  const hasRoz = !!(files.roz || s.rozUrl);
+  const hasSpl = !!(files.spl || s.splUrl);
+  const hasRox = !!(files.rox || s.roxUrl);
+  let acts = "";
+  if(hasRoz) acts += dlAnchor(s, "roz", "↓ .roz (" + esc(files.roz ? files.roz.name : (s.rozName || "timetable.roz")) + ")", "btn-sec");
+  if(s.status === "ready"){
+    if(hasSpl) acts += dlAnchor(s, "spl", "↓ main.spl", "btn-pri");
+    if(hasRox) acts += dlAnchor(s, "rox", "↓ " + esc(files.rox ? files.rox.name : (s.roxName || "timetable.rox")), "btn-pri");
+  } else {
+    acts += '<button class="btn btn-sec btn-sm" disabled>main.spl — not ready</button><button class="btn btn-sec btn-sm" disabled>*.rox — not ready</button>';
+  }
+  if(isAdmin){
+    acts += '<button type="button" class="btn btn-pri btn-sm" data-action="generate" data-id="' + esc(s.id) + '">⚡ Generate .rox + main.spl</button>';
+    acts += '<button type="button" class="btn btn-sec btn-sm" data-action="upload" data-id="' + esc(s.id) + '">Upload manual (.spl + .rox)</button>';
+    acts += '<button type="button" class="btn btn-ghost btn-sm" style="color:var(--red)" data-action="delete" data-id="' + esc(s.id) + '">Delete</button>';
+  }
+  return '<div class="sub-item"><div class="row1"><span class="code">' + esc(s.code) + '</span><span class="muted">• ' + esc(s.shortName) + '</span>' + statusBadge(s) + '</div>'
+    + '<div class="meta">Submitted: ' + fmtDate(s.createdAt) + (s.readyAt ? ' • Ready: ' + fmtDate(s.readyAt) : '') + ' • ID: ' + esc(s.id) + '</div>'
+    + '<div class="acts">' + acts + '</div>'
+    + (isAdmin ? '<div id="up-' + s.id + '" style="margin-top:12px"></div>' : '')
+    + '</div>';
+}
+window.__subs = {};
+function indexSubs(list){ window.__subs = {}; list.forEach(s => { window.__subs[s.id] = s; }); }
+
+/* ---------- home ---------- */
+async function renderHome(){
+  $("modeNotice").innerHTML = isLive()
+    ? '<div class="notice live">● Connected — submissions are shared between teachers and admin through the school sheet.</div>'
+    : '<div class="notice demo">Demo mode — data is stored only in this browser (IndexedDB). To share submissions between teachers and admin, deploy Code.gs and paste the Web App URL on line 5 of index.html (see BACA-SAYA.txt).</div>';
+  try {
+    const list = await listAll();
+    $("stTotal").textContent = list.length;
+    $("stReady").textContent = list.filter(s => s.status === "ready").length;
+    $("stWait").textContent = list.filter(s => s.status !== "ready").length;
+  } catch(e){ /* kekal 0 jika backend belum sedia */ }
+}
+
+/* ---------- submit ---------- */
+let rozFile = null;
+const dropRoz = $("dropRoz"), inRoz = $("inRoz");
+dropRoz.addEventListener("click", () => inRoz.click());
+dropRoz.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); inRoz.click(); } });
+["dragover","dragenter"].forEach(ev => dropRoz.addEventListener(ev, e => { e.preventDefault(); dropRoz.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => dropRoz.addEventListener(ev, e => { e.preventDefault(); dropRoz.classList.remove("over"); }));
+dropRoz.addEventListener("drop", e => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) setRoz(f); });
+inRoz.addEventListener("change", () => { if(inRoz.files[0]) setRoz(inRoz.files[0]); });
+function setRoz(f){
+  if(!/\.roz$/i.test(f.name)){ $("submitMsg").innerHTML = '<div class="notice err">Only *.roz files are accepted.</div>'; return; }
+  if(f.size > MAX_ROZ){ $("submitMsg").innerHTML = '<div class="notice err">File is larger than 10 MB. Please upload a .roz file up to 10 MB.</div>'; return; }
+  rozFile = f;
+  $("chipRozName").textContent = f.name + " • " + (f.size/1024).toFixed(0) + " KB";
+  $("chipRoz").classList.add("show");
+  $("submitMsg").innerHTML = "";
+}
+function clearRoz(){ rozFile = null; inRoz.value = ""; $("chipRoz").classList.remove("show"); }
+async function submitRequest(){
+  const code = $("fCode").value.trim().toUpperCase();
+  const shortName = $("fShort").value.trim().toUpperCase();
+  const msg = $("submitMsg");
+  if(!code){ msg.innerHTML = '<div class="notice err">Please enter your school code.</div>'; return; }
+  if(!shortName){ msg.innerHTML = '<div class="notice err">Please enter the school short name.</div>'; return; }
+  if(!rozFile){ msg.innerHTML = '<div class="notice err">Please upload your .roz file first.</div>'; return; }
+  const btn = $("btnSubmit"); btn.disabled = true; btn.textContent = "Submitting…";
+  try {
+    const sub = {id: uid(), code, shortName, status:"wait", createdAt: Date.now(), readyAt: null,
+      rozName: rozFile.name, rozUrl: "", splUrl: "", roxUrl: "", roxName: "",
+      files: {roz: rozFile}};
+    if(isLive()){
+      const d = await api("submit", {code, shortName, rozName: rozFile.name, rozBase64: await fileToBase64(rozFile)});
+      sub.id = d.id || sub.id; sub.files = {}; sub.rozUrl = d.rozUrl || "";
+      toast("Request submitted.");
+    } else {
+      await dbPut(sub);
+      toast("Request submitted (demo mode).");
+    }
+    $("fCode").value = ""; $("fShort").value = ""; clearRoz();
+    msg.innerHTML = '<div class="notice live">✓ Submitted! Your school code is <b>' + esc(code) + '</b>. Check <b>My Submissions</b> with this code to download your files once the admin uploads them.</div>';
+    $("myCode").value = code;
+    renderHome();
+  } catch(e){
+    msg.innerHTML = '<div class="notice err">Submit failed: ' + esc(e.message || e) + '</div>';
+  }
+  btn.disabled = false; btn.textContent = "Submit Request →";
+}
+
+/* ---------- my submissions ---------- */
+let myCache = [];
+async function loadMine(){
+  const code = $("myCode").value.trim().toUpperCase();
+  if(!code){ toast("Enter your school code first."); return; }
+  $("myList").innerHTML = '<p class="muted">Loading…</p>';
+  try {
+    myCache = await listByCode(code);
+    renderMineFromCache();
+    if(!myCache.length) $("myList").innerHTML = '<div class="notice demo">No submissions found for code <b>' + esc(code) + '</b>. Check the code, or submit a request first.</div>';
+  } catch(e){ $("myList").innerHTML = '<div class="notice err">Could not load submissions: ' + esc(e.message || e) + '</div>'; }
+}
+function renderMineFromCache(){
+  if(!myCache.length) return;
+  indexSubs(myCache);
+  $("myList").innerHTML = myCache.map(s => subCard(s, false)).join("");
+}
+/* Muat turun dalam My Submissions: satu pendengar pada bekas yang
+   stabil — klik pada pautan <a> sebenar hanya memaparkan toast,
+   muat turun natif diteruskan oleh pelayar. */
+$("myList").addEventListener("click", e => {
+  const el = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+  if(!el || !$("myList").contains(el)) return;
+  if(el.getAttribute("data-action") === "download") onDownloadTap(el);
+});
+</script>
+<script>
+"use strict";
+/* ---------- admin ---------- */
+function isAdminIn(){ return sessionStorage.getItem("ste_admin") === "1"; }
+function adminLogin(){
+  const pin = $("adminPin").value.trim();
+  if(!pin){ toast("Enter the admin PIN."); return; }
+  if(isLive()){
+    api("adminPing", {pin}).then(() => {
+      sessionStorage.setItem("ste_admin", "1"); sessionStorage.setItem("ste_pin", pin);
+      $("adminPin").value = ""; showAdminPanel(); toast("Welcome, Admin.");
+    }).catch(() => toast("Wrong PIN. Please try again."));
+  } else {
+    if(pin === getPin()){ sessionStorage.setItem("ste_admin", "1"); $("adminPin").value = ""; showAdminPanel(); toast("Welcome, Admin."); }
+    else toast("Wrong PIN. Please try again.");
+  }
+}
+function adminLogout(){ sessionStorage.removeItem("ste_admin"); sessionStorage.removeItem("ste_pin"); $("adminLogin").hidden = false; $("adminPanel").hidden = true; toast("Logged out."); }
+function showAdminPanel(){ $("adminLogin").hidden = true; $("adminPanel").hidden = false; renderAdmin(); }
+async function renderAdmin(){
+  if(!isAdminIn()){ $("adminLogin").hidden = false; $("adminPanel").hidden = true; return; }
+  updateGenNote();
+  const f = $("adminFilter").value;
+  try {
+    const all = await listAll();
+    const list = f === "wait" ? all.filter(s => s.status !== "ready") : f === "ready" ? all.filter(s => s.status === "ready") : all;
+    indexSubs(list);
+    $("adminList").innerHTML = list.length ? list.map(s => subCard(s, true)).join("") : '<p class="muted">No submissions yet.</p>';
+  } catch(e){ $("adminList").innerHTML = '<div class="notice err">Could not load submissions: ' + esc(e.message || e) + '</div>'; }
+}
+
+/* Satu pendengar klik pada bekas #adminList yang stabil — semua
+   tindakan admin (Generate, Upload, Remove, Delete, muat turun)
+   lalu di sini, jadi klik tidak hilang walaupun senarai dilukis
+   semula. Inilah baiki pepijat "ketikan Generate ditelan" (v2/v3):
+   sebelum ini setiap butang ada pendengar sendiri yang musnah
+   bersama nod butang bila renderAdmin() membina semula senarai. */
+$("adminList").addEventListener("click", e => {
+  const el = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+  if(!el || !$("adminList").contains(el)) return;
+  const action = el.getAttribute("data-action");
+  const id = el.getAttribute("data-id");
+  if(action === "generate") generateForSubmission(id);
+  else if(action === "upload") openAdminUpload(id);
+  else if(action === "delete") askDelete(id);
+  else if(action === "save-upload") saveAdminUpload(id);
+  else if(action === "cancel-upload"){ const box = $("up-" + id); if(box) box.innerHTML = ""; }
+  else if(action === "download") onDownloadTap(el);
+  /* "open" (Buka dalam tab baharu): navigasi natif, tiada tindakan. */
+});
+/* Pemilihan fail dalam kotak Upload manual juga didelegasi di sini. */
+$("adminList").addEventListener("change", e => {
+  const t = e.target;
+  if(!t || !t.id) return;
+  if(t.id.indexOf("upSpl-") === 0){ const id = t.id.slice(6); upFiles[id] = upFiles[id] || {}; upFiles[id].spl = t.files[0] || null; }
+  else if(t.id.indexOf("upRox-") === 0){ const id = t.id.slice(6); upFiles[id] = upFiles[id] || {}; upFiles[id].rox = t.files[0] || null; }
+});
+
+let upFiles = {};
+function openAdminUpload(id){
+  const box = $("up-" + id);
+  upFiles[id] = {spl: null, rox: null};
+  box.innerHTML = '<div style="border:1px dashed #cbd5e1;border-radius:12px;padding:14px;background:#f8fafc">'
+    + '<b>Upload files for ' + esc(id) + '</b>'
+    + '<div class="grid2" style="margin-top:10px">'
+    + '<div class="field"><label>main.spl (.spl)</label><input type="file" id="upSpl-' + id + '" accept=".spl" style="width:100%"></div>'
+    + '<div class="field"><label>*.rox (.rox)</label><input type="file" id="upRox-' + id + '" accept=".rox" style="width:100%"></div>'
+    + '</div>'
+    + '<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-pri btn-sm" data-action="save-upload" data-id="' + id + '">Save &amp; Mark Ready</button>'
+    + '<button type="button" class="btn btn-sec btn-sm" data-action="cancel-upload" data-id="' + id + '">Cancel</button></div>'
+    + '<div id="upMsg-' + id + '"></div></div>';
+}
+async function saveAdminUpload(id){
+  const f = upFiles[id] || {};
+  const msg = $("upMsg-" + id);
+  if(!f.spl || !/\.spl$/i.test(f.spl.name)){ msg.innerHTML = '<div class="notice err">Please choose the main.spl file (.spl).</div>'; return; }
+  if(!f.rox || !/\.rox$/i.test(f.rox.name)){ msg.innerHTML = '<div class="notice err">Please choose the *.rox file (.rox).</div>'; return; }
+  msg.innerHTML = '<p class="muted">Uploading…</p>';
+  try {
+    if(isLive()){
+      await api("uploadAdmin", {id, pin: sessionStorage.getItem("ste_pin") || "",
+        splName: f.spl.name, splBase64: await fileToBase64(f.spl),
+        roxName: f.rox.name, roxBase64: await fileToBase64(f.rox)});
+    } else {
+      const all = await dbAll();
+      const s = all.find(x => x.id === id);
+      if(!s) throw new Error("Submission not found");
+      s.files.spl = new File([f.spl], "main.spl", {type: f.spl.type || "application/octet-stream"});
+      s.files.rox = new File([f.rox], f.rox.name, {type: f.rox.type || "application/octet-stream"});
+      s.status = "ready"; s.readyAt = Date.now(); s.roxName = f.rox.name;
+      dropBlobUrls(id);
+      await dbPut(s);
+    }
+    toast("Files uploaded — submission is now ready to download.");
+    renderAdmin(); renderHome();
+  } catch(e){ msg.innerHTML = '<div class="notice err">Upload failed: ' + esc(e.message || e) + '</div>'; }
+}
+function changePin(){
+  const oldP = $("pinOld").value.trim(), newP = $("pinNew").value.trim();
+  const msg = $("pinMsg");
+  if(newP.length < 4){ msg.innerHTML = '<div class="notice err">New PIN must be at least 4 characters.</div>'; return; }
+  if(isLive()){
+    api("changePin", {oldPin: oldP, newPin: newP}).then(() => {
+      sessionStorage.setItem("ste_pin", newP);
+      $("pinOld").value = ""; $("pinNew").value = "";
+      msg.innerHTML = '<div class="notice live">✓ PIN changed.</div>';
+    }).catch(e => { msg.innerHTML = '<div class="notice err">' + esc(e.message || e) + '</div>'; });
+  } else {
+    if(oldP !== getPin()){ msg.innerHTML = '<div class="notice err">Current PIN is wrong.</div>'; return; }
+    setPin(newP); $("pinOld").value = ""; $("pinNew").value = "";
+    msg.innerHTML = '<div class="notice live">✓ PIN changed (this browser only).</div>';
+  }
+}
+
+/* ---------- delete (modal sah) ---------- */
+let delId = null;
+function askDelete(id){ delId = id; $("modalTitle").textContent = "Delete submission?"; $("modalText").textContent = "This will permanently remove submission " + id + " and its files. This cannot be undone."; $("modalBg").classList.add("show"); }
+function closeModal(){ delId = null; $("modalBg").classList.remove("show"); }
+$("modalOk").addEventListener("click", async () => {
+  if(!delId) return;
+  const id = delId; closeModal();
+  try {
+    if(isLive()){ await api("deleteSubmission", {id, pin: sessionStorage.getItem("ste_pin") || ""}); }
+    else { await dbDel(id); dropBlobUrls(id); }
+    toast("Submission deleted."); renderAdmin(); renderHome();
+  } catch(e){ toast("Delete failed: " + (e.message || e)); }
+});
+$("modalBg").addEventListener("click", e => { if(e.target === $("modalBg")) closeModal(); });
+
+/* ---------- init ---------- */
+$("setYear").value = getTargetYear();
+updateGenNote();
+if(localStorage.getItem(LS_TPL)) $("tplStatus").textContent = "Custom template saved (uploaded by admin).";
+/* PENTING: handler 'change' tahun HANYA simpan tahun + kemas kini
+   nota penjana — ia TIDAK PERNAH membina semula senarai admin
+   (renderAdmin). Membina semula senarai dari sini memusnahkan
+   nod butang Generate sebelum klik sempat dihantar — itulah
+   punca ketikan Generate "ditelan" dalam v2/v3. */
+$("setYear").addEventListener("change", () => {
+  const v = parseInt($("setYear").value.trim(), 10);
+  if(v >= YEAR_MIN && v <= YEAR_MAX){ localStorage.setItem(LS_YEAR, String(v)); updateGenNote(); }
+  else { $("setYear").value = getTargetYear(); }
+});
+$("inTpl").addEventListener("change", async () => {
+  const f = $("inTpl").files[0]; if(!f) return;
+  if(!/\.spl$/i.test(f.name)){ toast("Only .spl files are accepted as template."); $("inTpl").value = ""; return; }
+  try {
+    const b64 = await fileToBase64(f);
+    const bytes = b64ToBytes(b64);
+    if(bytes.length < 32) throw new Error("File too short.");
+    const dv = new DataView(bytes.buffer);
+    if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("This file does not look like a blank main.spl (header mismatch).");
+    localStorage.setItem(LS_TPL, b64);
+    $("tplStatus").textContent = "Custom template: " + f.name + " (" + (f.size / 1024).toFixed(1) + " KB).";
+    toast("Template saved. It will be used for auto-generation.");
+  } catch(e){ toast("Template rejected: " + (e.message || e)); }
+  $("inTpl").value = "";
+});
+renderHome();
+if("serviceWorker" in navigator){ window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(()=>{}); }); }
+</script>
+</body>
+</html>
