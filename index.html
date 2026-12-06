@@ -2,96 +2,107 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzMXTk3xsoJfdAJiocbbg05RE0F1I42HypC2yrQ_HjmRL3dhYku1H4A8tmRiRolk10/exec"; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
+<script>const WEB_APP_URL = ""; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>School Timetable Extension &amp; File Delivery</title>
 <meta name="description" content="Free school timetable extension and file delivery: submit your school code, short name and .roz file, and download your main.spl and .rox files.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2563eb">
 <style>
-:root{--bg:#edf1f7;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--blue-d:#1d4ed8;--blue-soft:#eff6ff;--green:#15803d;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--red:#b91c1c;--red-soft:#fef2f2;--radius:20px}
+:root{--bg:#eef2f8;--card:#ffffff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--blue:#2563eb;--blue-d:#1d4ed8;--cyan:#06b6d4;--navy:#0f2a5c;--green:#15803d;--green-soft:#f0fdf4;--amber:#b45309;--amber-soft:#fffbeb;--red:#b91c1c;--red-soft:#fef2f2;--radius:22px;--shadow:0 1px 2px rgba(15,23,42,.05),0 10px 28px rgba(15,23,42,.07)}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;background:linear-gradient(180deg,#f8fafd 0%,#edf1f7 100%);color:var(--ink);font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
 a{color:var(--blue)}
 button{font-family:inherit}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px 64px}
-header.top{position:sticky;top:0;z-index:20;background:rgba(237,241,247,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(226,232,240,.9);box-shadow:0 4px 20px rgba(15,23,42,.05)}
 .top-in{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em}
-.brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900}
+.brand .logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;box-shadow:0 6px 14px rgba(37,99,235,.35)}
 nav.tabs{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-nav.tabs button{border:1px solid transparent;background:transparent;color:var(--ink);font-weight:700;font-size:14px;padding:9px 13px;border-radius:999px;cursor:pointer}
-nav.tabs button.on{background:#fff;border-color:var(--line);color:var(--blue);box-shadow:0 1px 3px rgba(15,23,42,.08)}
-.badge-free{display:inline-block;background:var(--green-soft);color:var(--green);border:1px solid #bbf7d0;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;letter-spacing:.04em}
-.hero{text-align:center;padding:44px 12px 8px}
-.hero h1{font-size:clamp(30px,5.5vw,52px);line-height:1.08;margin:0 0 14px;letter-spacing:-.03em}
-.hero p{max-width:640px;margin:0 auto;color:var(--muted);font-size:17px}
-.hero .cta{margin-top:22px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;padding:13px 20px;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none}
-.btn-pri{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.28)}
-.btn-pri:hover{background:var(--blue-d)}
-.btn-sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+nav.tabs button{border:1px solid transparent;background:transparent;color:var(--ink);font-weight:700;font-size:14px;padding:9px 13px;border-radius:999px;cursor:pointer;transition:.15s}
+nav.tabs button.on{background:#fff;border-color:var(--line);color:var(--blue);box-shadow:0 2px 8px rgba(15,23,42,.1)}
+nav.tabs button:hover:not(.on){background:rgba(37,99,235,.07)}
+.badge-free{display:inline-block;background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:var(--green);border:1px solid #86efac;font-weight:800;font-size:12px;padding:4px 10px;border-radius:999px;letter-spacing:.04em;box-shadow:0 2px 8px rgba(21,128,61,.15)}
+.hero{text-align:center;margin:0 -16px;padding:56px 24px 46px;border-radius:0 0 30px 30px;background:radial-gradient(640px 220px at 12% -10%,rgba(6,182,212,.55),transparent 60%),radial-gradient(560px 240px at 88% 0%,rgba(59,130,246,.55),transparent 60%),linear-gradient(135deg,#0b2150 0%,#1d4ed8 58%,#0e7490 100%);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.5px);background-size:24px 24px;opacity:.35;pointer-events:none}
+.hero h1{font-size:clamp(32px,5.5vw,54px);line-height:1.06;margin:0 0 14px;letter-spacing:-.03em;color:#fff;position:relative;z-index:1}
+.hero p{max-width:640px;margin:0 auto;color:rgba(255,255,255,.85);font-size:17px;position:relative;z-index:1}
+.hero .cta{margin-top:24px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative;z-index:1}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:13px;padding:13px 20px;font-size:15px;font-weight:800;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .15s,background .15s,border-color .15s}
+.btn-pri{background:linear-gradient(135deg,#2563eb,#1d4ed8 55%,#0891b2);color:#fff;box-shadow:0 8px 20px rgba(37,99,235,.38)}
+.btn-pri:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(37,99,235,.45)}
+.btn-sec{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.btn-sec:hover{transform:translateY(-1px);border-color:#94a3b8}
 .btn-ghost{background:transparent;color:var(--blue)}
-.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
 .btn-sm{padding:9px 14px;font-size:14px;border-radius:10px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
-.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
-.step .no{color:var(--blue);font-weight:900;font-size:14px;letter-spacing:.05em}
-.step h3{margin:8px 0 6px;font-size:17px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s}
+.step:hover{transform:translateY(-4px);box-shadow:0 2px 4px rgba(15,23,42,.05),0 16px 34px rgba(15,23,42,.12)}
+.step .no{display:inline-flex;align-items:center;justify-content:center;min-width:36px;height:36px;padding:0 10px;border-radius:999px;background:linear-gradient(135deg,#2563eb,#06b6d4);color:#fff;font-weight:900;font-size:14px;letter-spacing:.05em;box-shadow:0 4px 10px rgba(37,99,235,.3)}
+.step h3{margin:12px 0 6px;font-size:17px}
 .step p{margin:0;color:var(--muted);font-size:14.5px}
 .step p b{color:var(--ink)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 22px;margin-top:18px;box-shadow:var(--shadow)}
 .card h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
 .card .sub{color:var(--muted);font-size:14.5px;margin:0 0 16px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .field label{display:block;font-weight:700;font-size:13.5px;margin:0 0 6px}
-.field input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:13px 14px;font-size:16px;background:#fff;color:var(--ink)}
-.field input[type=text]:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+.field input[type=text],.field input[type=date]{width:100%;border:1px solid #cbd5e1;border-radius:13px;padding:13px 14px;font-size:16px;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.field input[type=text]:focus,.field input[type=date]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
 .field input{ text-transform:uppercase }
 .field .hint{color:var(--muted);font-size:12.5px;margin-top:6px}
-.drop{border:2px dashed #cbd5e1;border-radius:16px;padding:26px 16px;text-align:center;cursor:pointer;background:#f8fafc;transition:.15s}
-.drop:hover,.drop.over{border-color:var(--blue);background:var(--blue-soft)}
+.drop{border:2px dashed #cbd5e1;border-radius:18px;padding:28px 16px;text-align:center;cursor:pointer;background:linear-gradient(180deg,#f0f7ff,#f8fafc);transition:.15s}
+.drop:hover,.drop.over{border-color:var(--blue);background:linear-gradient(180deg,#e3efff,#f0f7ff);box-shadow:0 0 0 4px rgba(37,99,235,.1)}
 .drop .ic{font-size:30px}
 .drop .t1{font-weight:800;margin-top:8px}
 .drop .t2{color:var(--muted);font-size:13px;margin-top:2px}
 .drop input{display:none}
-.filechip{display:none;margin-top:10px;background:var(--blue-soft);border:1px solid #bfdbfe;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700}
+.filechip{display:none;margin-top:10px;background:var(--blue-soft);border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700}
 .filechip.show{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .filechip button{border:0;background:transparent;color:var(--red);font-weight:800;cursor:pointer;font-size:14px}
 .status{display:inline-block;font-size:12.5px;font-weight:800;padding:4px 11px;border-radius:999px}
 .st-wait{background:var(--amber-soft);color:var(--amber);border:1px solid #fde68a}
 .st-ready{background:var(--green-soft);color:var(--green);border:1px solid #bbf7d0}
-.sub-item{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+.sub-item{border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-top:12px;background:#fff;box-shadow:var(--shadow)}
 .sub-item .row1{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .sub-item .code{font-weight:900;font-size:17px}
 .sub-item .meta{color:var(--muted);font-size:13.5px;margin-top:4px}
 .sub-item .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .muted{color:var(--muted)}
 .small{font-size:13.5px}
-.notice{border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px}
-.notice.demo{background:var(--amber-soft);border:1px solid #fde68a;color:#78350f}
-.notice.live{background:var(--green-soft);border:1px solid #bbf7d0;color:#14532d}
-.notice.err{background:var(--red-soft);border:1px solid #fecaca;color:#7f1d1d}
-.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px;justify-content:center}
-.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 20px;text-align:center;min-width:130px}
-.stat b{font-size:24px;display:block}
+.notice{border-radius:14px;padding:13px 15px;font-size:14px;margin-top:14px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.notice.demo{background:var(--amber-soft);border:1px solid #fde68a;color:#78350f;border-left:4px solid #f59e0b}
+.notice.live{background:var(--green-soft);border:1px solid #bbf7d0;color:#14532d;border-left:4px solid #22c55e}
+.notice.err{background:var(--red-soft);border:1px solid #fecaca;color:#7f1d1d;border-left:4px solid #ef4444}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px;justify-content:center}
+.stat{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 22px 14px;text-align:center;min-width:140px;box-shadow:var(--shadow);transition:transform .15s}
+.stat:hover{transform:translateY(-3px)}
+.stat::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--blue)}
+.stat:nth-child(2)::before{background:var(--green)}
+.stat:nth-child(3)::before{background:#f59e0b}
+.stat b{font-size:28px;display:block;letter-spacing:-.02em;color:var(--blue)}
+.stat:nth-child(2) b{color:var(--green)}
+.stat:nth-child(3) b{color:var(--amber)}
 .stat span{color:var(--muted);font-size:12.5px;font-weight:700}
 table.list{width:100%;border-collapse:collapse;font-size:14.5px}
 table.list th,table.list td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top}
 table.list th{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
 .pinbox{max-width:420px;margin:0 auto;text-align:center}
-.pinbox input[type=password],.pinbox input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:14px;font-size:18px;text-align:center;letter-spacing:.3em}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:92vw;text-align:center}
+.pinbox input[type=password],.pinbox input[type=text]{width:100%;border:1px solid #cbd5e1;border-radius:14px;padding:14px;font-size:18px;text-align:center;letter-spacing:.3em;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.pinbox input[type=password]:focus,.pinbox input[type=text]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:13px 20px;border-radius:14px;font-weight:700;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 12px 30px rgba(15,23,42,.35)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal-bg.show{display:flex}
-.modal{background:#fff;border-radius:18px;padding:22px;max-width:420px;width:100%}
+.modal{background:#fff;border-radius:20px;padding:24px 22px;max-width:420px;width:100%;box-shadow:0 24px 60px rgba(15,23,42,.3)}
 .modal h3{margin:0 0 8px}
 .modal p{color:var(--muted);margin:0 0 18px}
 .modal .macts{display:flex;gap:10px;justify-content:flex-end}
-footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
-@media (max-width:720px){.steps{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.hero{padding-top:30px}}
+footer{margin-top:44px;text-align:center;color:var(--muted);font-size:13px}
+@media (max-width:720px){.steps{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.hero{padding:40px 18px 36px;border-radius:0 0 24px 24px}.stat{min-width:0;flex:1}}
 </style>
 </head>
 <body>
@@ -212,11 +223,11 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
         <h2>Auto-Generate Settings</h2>
         <p class="sub">When you tap “Generate” on a submission, the app builds the .rox and main.spl automatically for that customer — no manual file upload needed.</p>
         <div class="grid2">
-          <div class="field"><label for="setStart">Tarikh Mula Relief (Start Date)</label><input type="date" id="setStart" style="text-transform:none"><div class="hint">Written into main.spl (day, month, year at header offsets 20, 24, 28). Defaults to today.</div></div>
-          <div class="field"><label for="setEnd">Tarikh Akhir Relief (End Date)</label><input type="date" id="setEnd" style="text-transform:none"><div class="hint">Must be within 365 days from the start date — main.spl covers one school year (365 days) from the start.</div></div>
+          <div class="field"><label for="setStart">Tarikh Mula Relief (Start Date)</label><input type="date" id="setStart" style="text-transform:none"><div class="hint">Admin hanya set tarikh ini — lalai hari ini. Ditulis ke main.spl (hari, bulan, tahun pada offset 20, 24, 28).</div></div>
+          <div class="field"><label>Tarikh Akhir Relief (End Date) — automatik</label><div class="small" id="endDisplay" style="padding:13px 0;font-weight:800">—</div><div class="hint">Auto: mula + 364 hari = 365 hari. main.spl meliputi satu tahun persekolahan dari tarikh mula.</div></div>
           <div class="field"><label>Templat main.spl</label><div class="small" id="tplStatus" style="padding:13px 0">Blank aSc template (built-in).</div><div class="hint">To replace it, upload a main.spl file here (one time). The relief start date is written into the template at byte offsets 20 (day), 24 (month), 28 (year).</div><input type="file" id="inTpl" accept=".spl" style="margin-top:8px"></div>
         </div>
-        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveDates()">Simpan Tarikh</button> <button class="btn btn-sec btn-sm" onclick="resetDatesToday()">Hari ini</button></div>
+        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveStartDate()">Simpan Tarikh</button> <button class="btn btn-sec btn-sm" onclick="resetDatesToday()">Hari ini</button></div>
         <div id="dateMsg"></div>
       </div>
     </div>
@@ -229,7 +240,7 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Confirm</h3><p id="modalText"></p><div class="macts"><button class="btn btn-sec btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-pri btn-sm" id="modalOk" style="background:var(--red)">Delete</button></div></div></div>
 <script>
 "use strict";
-/* School Timetable Extension & File Delivery — v4.2 (GitHub Pages)
+/* School Timetable Extension & File Delivery — v4.4 (GitHub Pages)
    Storan demo: IndexedDB (ste_db_v4) — permohonan + fail (Blob/File)
    disimpan dalam pelayar ini dan kekal selepas refresh.
    Jika WEB_APP_URL (baris 5) diisi dengan URL Web App Code.gs, data
@@ -395,7 +406,7 @@ function dlAnchor(sub, kind, label, cls){
   let url = "", name = "";
   if(isLive()){
     url = sub[kind + "Url"] || "";
-    name = kind === "spl" ? "main.spl" : kind === "rox" ? (sub.roxName || "timetable.rox") : (sub.rozName || "timetable.roz");
+    name = kind === "spl" ? "main.spl" : kind === "rox" ? (sub.roxName || "timetable.rox") : kind === "zip" ? zipFileName(sub) : (sub.rozName || "timetable.roz");
   } else {
     if(!f) return "";
     url = blobUrlFor(sub, kind);
@@ -483,9 +494,102 @@ function buildMainSpl(startDate){
   if(dv.getInt32(20, true) !== startDate.getDate() || dv.getInt32(24, true) !== startDate.getMonth() + 1 || dv.getInt32(28, true) !== startDate.getFullYear()) throw new Error("Could not write the start date into main.spl.");
   return new File([bytes], "main.spl", {type: "application/octet-stream"});
 }
+/* Baca kepala main.spl: sahkan ia fail aSc (149/365) dan baca tarikh mula
+   yang tersimpan. Dipakai untuk (a) semak fail janaan selepas Generate,
+   (b) tolak templat kosong dalam Upload manual. */
+async function inspectSpl(file){
+  const buf = new Uint8Array(await file.arrayBuffer());
+  if(buf.length < 32) return {ok: false, reason: "too short"};
+  const dv = new DataView(buf.buffer);
+  if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) return {ok: false, reason: "header mismatch"};
+  const day = dv.getInt32(20, true), month = dv.getInt32(24, true), year = dv.getInt32(28, true);
+  const isTemplate = (day === 1 && month === 1 && year === 1993);
+  return {ok: true, day, month, year, isTemplate, size: buf.length};
+}
+/* v4.4 (siasatan 1993): selepas Generate, sahkan bait demi bait bahawa
+   tarikh mula pilihan BETUL-BETUL tertulis dalam fail — bukan tahun
+   asal templat (1993). Kalau tidak sepadan, fail ditolak, bukan diserah. */
+async function verifySplDates(splFile, startDate){
+  const info = await inspectSpl(splFile);
+  if(!info.ok) return false;
+  return info.day === startDate.getDate() && info.month === startDate.getMonth() + 1 && info.year === startDate.getFullYear();
+}
+/* Papar tarikh asal templat supaya jelas: templat kosong simpan 1 Jan 1993 —
+   tarikh itu DIGANTI dengan Tarikh Mula semasa Generate. Fail 1993 yang
+   Naim nampak sebelum ini ialah templat mentah itu sendiri, bukan fail janaan. */
+function templateStartDate(){
+  try {
+    const b = getTemplateBytes();
+    if(b.length < 32) return null;
+    const dv = new DataView(b.buffer);
+    if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) return null;
+    return {day: dv.getInt32(20, true), month: dv.getInt32(24, true), year: dv.getInt32(28, true)};
+  } catch(e){ return null; }
+}
+function updateTplStatus(prefix){
+  const el = $("tplStatus"); if(!el) return;
+  const t = templateStartDate();
+  const when = t ? (" — tarikh asal " + t.day + "/" + t.month + "/" + t.year + " (diganti dengan Tarikh Mula semasa Generate)") : "";
+  el.textContent = (prefix || (localStorage.getItem(LS_TPL) ? "Custom template saved (uploaded by admin)" : "Blank aSc template (built-in)")) + when + ".";
+}
 function buildRox(rozFile){
   const name = /\.roz$/i.test(rozFile.name || "") ? rozFile.name.replace(/\.roz$/i, ".rox") : ((rozFile.name || "timetable") + ".rox");
   return new File([rozFile], name, {type: rozFile.type || "application/octet-stream"});
+}
+/* ---------- ZIP (STORE, tanpa mampatan) ----------
+   .rox ialah fail binari yang sudah padat — mampatan tidak berbaloi,
+   jadi ZIP ditulis kaedah STORE (salin bait demi bait) dengan CRC32
+   penuh. Fail ZIP yang terhasil dibuka oleh Windows Explorer, macOS,
+   Android dan mana-mana unzip biasa. */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+function crc32(bytes){ let c = 0xFFFFFFFF; for(let i = 0; i < bytes.length; i++) c = (CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8)) >>> 0; return (c ^ 0xFFFFFFFF) >>> 0; }
+function dosDateTime(d){
+  const time = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((Math.floor(d.getSeconds() / 2)) & 31);
+  const date = (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+  return {time, date};
+}
+function buildZip(entries){
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  for(const e of entries){
+    const nameB = enc.encode(e.name);
+    const crc = crc32(e.data);
+    const dt = dosDateTime(new Date());
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true);
+    lh.setUint16(10, dt.time, true); lh.setUint16(12, dt.date, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, e.data.length, true); lh.setUint32(22, e.data.length, true);
+    lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nameB, e.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dt.time, true); ch.setUint16(14, dt.date, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, e.data.length, true); ch.setUint32(24, e.data.length, true);
+    ch.setUint16(28, nameB.length, true); ch.setUint16(30, 0, true); ch.setUint16(32, 0, true);
+    ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset += 30 + nameB.length + e.data.length;
+  }
+  const cdSize = central.reduce((a, p) => a + p.length, 0);
+  const eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true); eocd.setUint16(4, 0, true); eocd.setUint16(6, 0, true);
+  eocd.setUint16(8, entries.length, true); eocd.setUint16(10, entries.length, true);
+  eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true); eocd.setUint16(20, 0, true);
+  return new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], {type: "application/zip"});
+}
+function zipFileName(sub){
+  const code = String(sub.code || "SCHOOL").replace(/[^A-Za-z0-9_-]/g, "");
+  const sn = String(sub.shortName || "").replace(/[^A-Za-z0-9_-]/g, "");
+  return code + (sn ? "_" + sn : "") + "_Extension.zip";
+}
+async function buildExtensionZip(splFile, roxFile){
+  const splData = new Uint8Array(await splFile.arrayBuffer());
+  const roxData = new Uint8Array(await roxFile.arrayBuffer());
+  return buildZip([{name: "main.spl", data: splData}, {name: roxFile.name, data: roxData}]);
 }
 async function generateForSubmission(id){
   const start = getReliefStart();
@@ -506,32 +610,46 @@ async function generateForSubmission(id){
     if(!rozFile) throw new Error("The .roz file for this submission is not available.");
     const rox = buildRox(rozFile);
     const spl = buildMainSpl(start);
+    /* v4.4: sahkan tarikh BETUL-BETUL tertulis — kalau fail masih 1993
+       (templat mentah), batalkan sebelum sesiapa muat turun. */
+    if(!(await verifySplDates(spl, start))) throw new Error("main.spl was not written correctly (year is still 1993?) — Generate cancelled, no file was saved.");
+    const zip = new File([await buildExtensionZip(spl, rox)], zipFileName(sub), {type: "application/zip"});
     sub.startDate = isoDate(start); sub.endDate = isoDate(end);
     if(isLive()){
       const up = await api("uploadAdmin", {id: id, pin: sessionStorage.getItem("ste_pin") || "",
         splName: "main.spl", splBase64: await fileToBase64(spl), roxName: rox.name, roxBase64: await fileToBase64(rox),
+        zipName: zip.name, zipBase64: await fileToBase64(zip),
         startDate: isoDate(start), endDate: isoDate(end)});
       sub.status = "ready"; sub.readyAt = Date.now(); sub.roxName = rox.name;
-      sub.splUrl = up.splUrl || ""; sub.roxUrl = up.roxUrl || "";
+      sub.splUrl = up.splUrl || ""; sub.roxUrl = up.roxUrl || ""; sub.zipUrl = up.zipUrl || "";
     } else {
-      sub.files.spl = spl; sub.files.rox = rox; sub.status = "ready"; sub.readyAt = Date.now(); sub.roxName = rox.name;
+      sub.files.spl = spl; sub.files.rox = rox; sub.files.zip = zip; sub.status = "ready"; sub.readyAt = Date.now(); sub.roxName = rox.name;
       dropBlobUrls(id);
       await dbPut(sub);
     }
-    toast("Ready: " + rox.name + " + main.spl (" + reliefPeriodText() + ") for " + sub.code + ".");
+    toast("Ready: " + zip.name + " (main.spl + " + rox.name + ", " + reliefPeriodText() + ") for " + sub.code + ".");
     renderAdmin(); renderHome();
   } catch(e){ toast("Generate failed: " + (e.message || e)); }
 }
-function saveDates(){
-  const s = parseISO($("setStart").value), e = parseISO($("setEnd").value);
-  if(!s || !e){ $("dateMsg").innerHTML = '<div class="notice err">Enter both a start date and an end date.</div>'; return; }
-  if(!setReliefDates(s, e)){ $("dateMsg").innerHTML = '<div class="notice err">End date must be on or after the start date and within 365 days of it (main.spl covers one school year).</div>'; return; }
+/* v4.4: admin hanya set Tarikh Mula — Tarikh Akhir automatik (mula + 364 hari).
+   Tiada lagi medan tarikh akhir yang boleh jadi tidak sah. */
+function updateEndDisplay(){
+  const el = $("endDisplay"); if(!el) return;
+  const e = getReliefEnd();
+  el.textContent = fmtShort(e) + " (" + isoDate(e) + ") — 365 hari dari tarikh mula";
+}
+function saveStartDate(){
+  const s = parseISO($("setStart").value);
+  if(!s){ $("dateMsg").innerHTML = '<div class="notice err">Enter a valid start date.</div>'; return; }
+  const e = addDays(s, RELIEF_DAYS - 1);
+  if(!setReliefDates(s, e)){ $("dateMsg").innerHTML = '<div class="notice err">Could not save the start date.</div>'; return; }
+  updateEndDisplay();
   $("dateMsg").innerHTML = '<div class="notice live">✓ Relief period saved: <b>' + esc(reliefPeriodText()) + '</b>. New generated files will use these dates.</div>';
 }
 /* v4.2: kembalikan tarikh mula ke hari ini dan tarikh akhir ke mula + 364 hari. */
 function resetDatesToday(){
   const s = defaultStart(), e = addDays(s, RELIEF_DAYS - 1);
-  if(setReliefDates(s, e)){ $("setStart").value = isoDate(s); $("setEnd").value = isoDate(e); $("dateMsg").innerHTML = '<div class="notice live">✓ Relief period reset to today: <b>' + esc(reliefPeriodText()) + '</b>.</div>'; }
+  if(setReliefDates(s, e)){ $("setStart").value = isoDate(s); updateEndDisplay(); $("dateMsg").innerHTML = '<div class="notice live">✓ Relief period reset to today: <b>' + esc(reliefPeriodText()) + '</b>.</div>'; }
 }
 
 /* ---------- data ---------- */
@@ -553,13 +671,17 @@ function subCard(s, isAdmin){
   const hasRoz = !!(files.roz || s.rozUrl);
   const hasSpl = !!(files.spl || s.splUrl);
   const hasRox = !!(files.rox || s.roxUrl);
+  const hasZip = !!(files.zip || s.zipUrl);
   let acts = "";
   if(hasRoz) acts += dlAnchor(s, "roz", "↓ .roz (" + esc(files.roz ? files.roz.name : (s.rozName || "timetable.roz")) + ")", "btn-sec");
   if(s.status === "ready"){
-    if(hasSpl) acts += dlAnchor(s, "spl", "↓ main.spl", "btn-pri");
-    if(hasRox) acts += dlAnchor(s, "rox", "↓ " + esc(files.rox ? files.rox.name : (s.roxName || "timetable.rox")), "btn-pri");
+    /* v4.4: butang utama = ZIP (main.spl + .rox sekali); pautan fail
+       satu demi satu kekal sebagai pilihan kedua. */
+    if(hasZip) acts += dlAnchor(s, "zip", "↓ Muat Turun ZIP (main.spl + .rox)", "btn-pri");
+    if(hasSpl) acts += dlAnchor(s, "spl", "↓ main.spl", "btn-sec");
+    if(hasRox) acts += dlAnchor(s, "rox", "↓ " + esc(files.rox ? files.rox.name : (s.roxName || "timetable.rox")), "btn-sec");
   } else {
-    acts += '<button class="btn btn-sec btn-sm" disabled>main.spl — not ready</button><button class="btn btn-sec btn-sm" disabled>*.rox — not ready</button>';
+    acts += '<button class="btn btn-sec btn-sm" disabled>Muat Turun ZIP — not ready</button><button class="btn btn-sec btn-sm" disabled>main.spl — not ready</button><button class="btn btn-sec btn-sm" disabled>*.rox — not ready</button>';
   }
   if(isAdmin){
     acts += '<button type="button" class="btn btn-pri btn-sm" data-action="generate" data-id="' + esc(s.id) + '">⚡ Generate .rox + main.spl</button>';
@@ -739,18 +861,29 @@ async function saveAdminUpload(id){
   const msg = $("upMsg-" + id);
   if(!f.spl || !/\.spl$/i.test(f.spl.name)){ msg.innerHTML = '<div class="notice err">Please choose the main.spl file (.spl).</div>'; return; }
   if(!f.rox || !/\.rox$/i.test(f.rox.name)){ msg.innerHTML = '<div class="notice err">Please choose the *.rox file (.rox).</div>'; return; }
-  msg.innerHTML = '<p class="muted">Uploading…</p>';
+  msg.innerHTML = '<p class="muted">Checking files…</p>';
   try {
+    /* v4.4: tolak templat kosong (1 Jan 1993) — itu bukan fail janaan. */
+    const splInfo = await inspectSpl(f.spl);
+    if(!splInfo.ok){ msg.innerHTML = '<div class="notice err">The .spl file does not look like a valid main.spl (header mismatch).</div>'; return; }
+    if(splInfo.isTemplate){ msg.innerHTML = '<div class="notice err">Fail .spl ini nampak seperti templat kosong (1 Jan 1993) — bukan fail yang sudah dijana. Sila tekan Generate dahulu, atau muat naik main.spl penuh dari seller.</div>'; return; }
+    const sub0 = (window.__subs || {})[id] || {code: "SCHOOL", shortName: ""};
+    const splFile = new File([f.spl], "main.spl", {type: f.spl.type || "application/octet-stream"});
+    const roxFile = new File([f.rox], f.rox.name, {type: f.rox.type || "application/octet-stream"});
+    const zip = new File([await buildExtensionZip(splFile, roxFile)], zipFileName(sub0), {type: "application/zip"});
+    msg.innerHTML = '<p class="muted">Uploading…</p>';
     if(isLive()){
       await api("uploadAdmin", {id, pin: sessionStorage.getItem("ste_pin") || "",
         splName: f.spl.name, splBase64: await fileToBase64(f.spl),
-        roxName: f.rox.name, roxBase64: await fileToBase64(f.rox)});
+        roxName: f.rox.name, roxBase64: await fileToBase64(f.rox),
+        zipName: zip.name, zipBase64: await fileToBase64(zip)});
     } else {
       const all = await dbAll();
       const s = all.find(x => x.id === id);
       if(!s) throw new Error("Submission not found");
-      s.files.spl = new File([f.spl], "main.spl", {type: f.spl.type || "application/octet-stream"});
-      s.files.rox = new File([f.rox], f.rox.name, {type: f.rox.type || "application/octet-stream"});
+      s.files.spl = splFile;
+      s.files.rox = roxFile;
+      s.files.zip = zip;
       s.status = "ready"; s.readyAt = Date.now(); s.roxName = f.rox.name;
       dropBlobUrls(id);
       await dbPut(s);
@@ -793,33 +926,25 @@ $("modalBg").addEventListener("click", e => { if(e.target === $("modalBg")) clos
 
 /* ---------- init ---------- */
 $("setStart").value = isoDate(getReliefStart());
-$("setEnd").value = isoDate(getReliefEnd());
+updateEndDisplay();
 updateGenNote();
-if(localStorage.getItem(LS_TPL)) $("tplStatus").textContent = "Custom template saved (uploaded by admin).";
+updateTplStatus();
 /* PENTING: handler 'change' tarikh HANYA simpan tarikh + kemas kini
    nota penjana — ia TIDAK PERNAH membina semula senarai admin
    (renderAdmin). Membina semula senarai dari sini memusnahkan
    nod butang Generate sebelum klik sempat dihantar — itulah
    punca ketikan Generate "ditelan" dalam v2/v3. */
 function onReliefDateChange(){
-  /* Ubah satu tarikh boleh buat pasangan jadi tidak sah buat
-     sementara (cth mula dialih ke selepas akhir lama) — jadi
-     jangan undur medan yang ditaip. Sebaliknya selaraskan
-     pasangan: akhir yang terlalu awal ikut tempoh lama, akhir
-     yang terlalu jauh dihadkan ke mula + 364 hari. Tempoh
-     sentiasa sah, dan medan tidak pernah "melantun" balik. */
-  const storedS = getReliefStart(), storedE = getReliefEnd();
-  const oldSpanDays = Math.max(0, Math.min(RELIEF_DAYS - 1, Math.round((storedE - storedS) / 86400000)));
-  let s = parseISO($("setStart").value) || storedS;
-  let e = parseISO($("setEnd").value) || storedE;
-  if(e < s) e = addDays(s, oldSpanDays);
-  if((e - s) > (RELIEF_DAYS - 1) * 86400000) e = addDays(s, RELIEF_DAYS - 1);
+  /* v4.4: hanya satu medan tarikh (mula). Akhir automatik = mula + 364 hari,
+     jadi pasangan sentiasa sah — medan tidak pernah "melantun" balik. */
+  const storedS = getReliefStart();
+  const s = parseISO($("setStart").value) || storedS;
+  const e = addDays(s, RELIEF_DAYS - 1);
   setReliefDates(s, e);
   $("setStart").value = isoDate(s);
-  $("setEnd").value = isoDate(e);
+  updateEndDisplay();
 }
 $("setStart").addEventListener("change", onReliefDateChange);
-$("setEnd").addEventListener("change", onReliefDateChange);
 $("inTpl").addEventListener("change", async () => {
   const f = $("inTpl").files[0]; if(!f) return;
   if(!/\.spl$/i.test(f.name)){ toast("Only .spl files are accepted as template."); $("inTpl").value = ""; return; }
@@ -830,7 +955,7 @@ $("inTpl").addEventListener("change", async () => {
     const dv = new DataView(bytes.buffer);
     if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("This file does not look like a blank main.spl (header mismatch).");
     localStorage.setItem(LS_TPL, b64);
-    $("tplStatus").textContent = "Custom template: " + f.name + " (" + (f.size / 1024).toFixed(1) + " KB).";
+    updateTplStatus("Custom template: " + f.name + " (" + (f.size / 1024).toFixed(1) + " KB)");
     toast("Template saved. It will be used for auto-generation.");
   } catch(e){ toast("Template rejected: " + (e.message || e)); }
   $("inTpl").value = "";

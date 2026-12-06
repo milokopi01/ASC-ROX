@@ -1,4 +1,4 @@
-/* Ujian index.html — School Timetable Extension v4.2 (GitHub Pages)
+/* Ujian index.html — School Timetable Extension v4.4 (GitHub Pages)
    Aliran: hantar .roz SEBENAR -> My Submissions (Menunggu) -> Admin PIN 202020 ->
    set tarikh mula 1 Dis 2028 -> tekan Generate TERUS (tiada ketikan lain) -> Sedia ->
    pautan <a> muat turun hidup -> refresh (JSDOM baharu, IndexedDB sama) ->
@@ -7,6 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { execSync } = require("child_process");
 const { JSDOM, VirtualConsole } = require("/home/hatch/workspace/dt-test-node/node_modules/jsdom");
 const FDBFactory = require("/home/hatch/workspace/dt-test-node/node_modules/fake-indexeddb/lib/FDBFactory");
 
@@ -24,6 +25,38 @@ function check(name, cond) {
   else { fail++; console.log("  GAGAL:", name); }
 }
 function txt(doc, sel) { const el = doc.querySelector(sel); return el ? el.textContent : ""; }
+
+/* Penghurai ZIP minimum (untuk semak struktur + CRC) — bebas dari kod app.
+   Semakan CRC bebas sebenar dibuat oleh 'unzip -t' sistem (Info-ZIP). */
+function parseZip(buf){
+  if(buf.length < 22) return null;
+  const eocdOff = buf.length - 22;
+  if(buf.readUInt32LE(eocdOff) !== 0x06054b50) return null;
+  const count = buf.readUInt16LE(eocdOff + 10);
+  const cdOff = buf.readUInt32LE(eocdOff + 16);
+  const entries = [];
+  let off = cdOff;
+  for(let i = 0; i < count; i++){
+    if(buf.readUInt32LE(off) !== 0x02014b50) return null;
+    const crc = buf.readUInt32LE(off + 16), csize = buf.readUInt32LE(off + 20), usize = buf.readUInt32LE(off + 24);
+    const nlen = buf.readUInt16LE(off + 28), elen = buf.readUInt16LE(off + 30), clen = buf.readUInt16LE(off + 32);
+    const lho = buf.readUInt32LE(off + 42);
+    const name = buf.toString("utf8", off + 46, off + 46 + nlen);
+    if(buf.readUInt32LE(lho) !== 0x04034b50) return null;
+    const lnlen = buf.readUInt16LE(lho + 26), lelen = buf.readUInt16LE(lho + 28);
+    const dataOff = lho + 30 + lnlen + lelen;
+    entries.push({name, crc, csize, usize, data: buf.subarray(dataOff, dataOff + csize)});
+    off += 46 + nlen + elen + clen;
+  }
+  return {count, entries};
+}
+function crc32test(bytes){
+  let table = crc32test._t;
+  if(!table){ table = crc32test._t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); table[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF;
+  for(let i = 0; i < bytes.length; i++) c = (table[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8)) >>> 0;
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
 
 const factory = new FDBFactory(); // dikongsi: dom2 "refresh" baca DB yang sama
 function makeDom() {
@@ -127,14 +160,15 @@ function makeDom() {
   check("butang Generate wujud (data-action, bukan onclick)", !!genBtnBefore);
   document.getElementById("setStart").value = "2028-12-01";
   document.getElementById("setStart").dispatchEvent(new window.Event("change", { bubbles: true }));
-  document.getElementById("setEnd").value = "2029-11-30";
-  document.getElementById("setEnd").dispatchEvent(new window.Event("change", { bubbles: true }));
   await sleep(50);
   const genBtnAfter = document.querySelector('#adminList [data-action="generate"]');
   check("medan tarikh 'change' TIDAK bina semula senarai (nod butang sama)", genBtnAfter === genBtnBefore);
   check("nota penjana sebut tempoh Dis 2028 – Nov 2029", txt(document, "#genNote").includes("Dec 2028") && txt(document, "#genNote").includes("Nov 2029"));
+  check("tiada lagi medan Tarikh Akhir (setEnd dibuang, v4.4)", document.getElementById("setEnd") === null);
+  check("paparan akhir automatik: 30 Nov 2029", txt(document, "#endDisplay").includes("30 Nov 2029"));
+  check("status templat tunjuk tarikh asal 1993", txt(document, "#tplStatus").includes("1993"));
   check("tarikh mula disimpan", window.localStorage.getItem("ste_start") === "2028-12-01");
-  check("tarikh akhir disimpan", window.localStorage.getItem("ste_end") === "2029-11-30");
+  check("tarikh akhir disimpan (auto mula+364)", window.localStorage.getItem("ste_end") === "2029-11-30");
   const t0 = Date.now();
   genBtnAfter.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true }));
   let readyMs = -1;
@@ -165,8 +199,28 @@ function makeDom() {
   check(".rox: nama jadi .rox", sub && sub.files.rox && sub.files.rox.name === "SK_SELAMA_2026.rox");
   check(".rox: SHA-256 sama dengan .roz asal", roxBuf && crypto.createHash("sha256").update(roxBuf).digest("hex") === ROZ_SHA);
   check(".rox: saiz 402017", roxBuf && roxBuf.length === 402017);
+  const zipBuf = sub && sub.files.zip ? Buffer.from(await sub.files.zip.arrayBuffer()) : null;
+  check("ZIP: fail zip disimpan", !!zipBuf && zipBuf.length > 0);
+  check("ZIP: nama fail KBA1008_SKS_Extension.zip", sub && sub.files.zip && sub.files.zip.name === "KBA1008_SKS_Extension.zip");
+  const zp = zipBuf ? parseZip(zipBuf) : null;
+  check("ZIP: struktur sah (EOCD + 2 entri)", !!zp && zp.count === 2);
+  check("ZIP: entri main.spl + SK_SELAMA_2026.rox", !!zp && zp.entries[0].name === "main.spl" && zp.entries[1].name === "SK_SELAMA_2026.rox");
+  check("ZIP: CRC32 setiap entri sepadan", !!zp && zp.entries.every(e => crc32test(e.data) === e.crc));
+  check("ZIP: .rox dalam ZIP sama bait dengan .roz asal", !!zp && crypto.createHash("sha256").update(zp.entries[1].data).digest("hex") === ROZ_SHA);
+  check("ZIP: main.spl dalam ZIP kepala 1/12/2028", !!zp && zp.entries[0].data.readInt32LE(20) === 1 && zp.entries[0].data.readInt32LE(24) === 12 && zp.entries[0].data.readInt32LE(28) === 2028);
+  let unzipOk = false, unzipRoxOk = false;
+  if(zipBuf){
+    fs.writeFileSync("/tmp/ste-test-extension.zip", zipBuf);
+    try { const t = execSync("unzip -t /tmp/ste-test-extension.zip 2>&1", {encoding: "utf8"}); unzipOk = /No errors detected/.test(t); } catch(e){ unzipOk = false; }
+    try { const r = execSync("unzip -p /tmp/ste-test-extension.zip SK_SELAMA_2026.rox 2>/dev/null"); unzipRoxOk = crypto.createHash("sha256").update(r).digest("hex") === ROZ_SHA; } catch(e){ unzipRoxOk = false; }
+  }
+  check("ZIP: 'unzip -t' sistem sahkan OK (CRC bebas)", unzipOk);
+  check("ZIP: 'unzip -p' .rox SHA sama (sistem bebas)", unzipRoxOk);
 
   console.log("== 7. Pautan muat turun fail terjana ==");
+  const zipA = document.querySelector('#adminList a[data-action="download"][data-kind="zip"]');
+  check("butang Muat Turun ZIP ialah <a> blob: + download", !!zipA && zipA.tagName === "A" && zipA.getAttribute("href").startsWith("blob:") && zipA.getAttribute("download") === "KBA1008_SKS_Extension.zip");
+  check("pautan 'Open in new tab' wujud untuk ZIP", !!document.querySelector('#adminList a[data-action="open"][data-kind="zip"]'));
   const splA = document.querySelector('#adminList a[data-action="download"][data-kind="spl"]');
   const roxA = document.querySelector('#adminList a[data-action="download"][data-kind="rox"]');
   check("muat turun main.spl ialah <a> blob: + download", !!splA && splA.tagName === "A" && splA.getAttribute("href").startsWith("blob:") && splA.getAttribute("download") === "main.spl");
@@ -182,6 +236,9 @@ function makeDom() {
   await sleep(50);
   check("ketik muat turun .rox: toast 'Memuat turun…'", txt(document, "#toast").includes("Memuat turun SK_SELAMA_2026.rox"));
   check("ketik muat turun TIDAK tarik balik URL blob tersenarai", registry.revoked.length === revokedBefore);
+  zipA.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  await sleep(50);
+  check("ketik Muat Turun ZIP: toast 'Memuat turun…'", txt(document, "#toast").includes("Memuat turun KBA1008_SKS_Extension.zip"));
 
   console.log("== 8. Refresh simulasi (JSDOM baharu, IndexedDB sama) ==");
   const dom2 = makeDom();
@@ -200,25 +257,26 @@ function makeDom() {
   check("selepas refresh: My Submissions tunjuk Ready to download", txt(dom2.document, "#myList").includes("Ready to download"));
   check("selepas refresh: pautan <a> main.spl wujud", !!dom2.document.querySelector('#myList a[data-action="download"][data-kind="spl"]'));
   check("selepas refresh: pautan <a> .rox wujud", !!dom2.document.querySelector('#myList a[data-action="download"][data-kind="rox"]'));
+  check("selepas refresh: ZIP masih ada", rows3[0] && rows3[0].files.zip && rows3[0].files.zip.name === "KBA1008_SKS_Extension.zip");
+  check("selepas refresh: pautan ZIP wujud", !!dom2.document.querySelector('#myList a[data-action="download"][data-kind="zip"]'));
   check("tiada ralat jsdom dalam sesi refresh", dom2.errors.length === 0);
 
-  console.log("== 9. Validasi tarikh mula/akhir ==");
+  console.log("== 9. v4.4: satu tarikh mula — akhir automatik (tiada validasi pasangan) ==");
   dom2.window.go("admin");
   dom2.document.getElementById("adminPin").value = "202020";
   dom2.window.adminLogin();
   await sleep(200);
+  check("tiada lagi medan Tarikh Akhir (setEnd dibuang)", dom2.document.getElementById("setEnd") === null);
   dom2.document.getElementById("setStart").value = "2028-12-01";
-  dom2.document.getElementById("setEnd").value = "2028-11-30";
-  dom2.window.saveDates();
-  check("tarikh akhir sebelum mula ditolak", txt(dom2.document, "#dateMsg").includes("on or after"));
-  dom2.document.getElementById("setStart").value = "2026-12-01";
-  dom2.document.getElementById("setEnd").value = "2027-12-02";
-  dom2.window.saveDates();
-  check("tempoh 366 hari (>365) ditolak", txt(dom2.document, "#dateMsg").includes("365 days"));
-  dom2.document.getElementById("setStart").value = "2028-12-01";
-  dom2.document.getElementById("setEnd").value = "2029-11-30";
-  dom2.window.saveDates();
-  check("tempoh 1 Dis 2028 – 30 Nov 2029 (364 hari) diterima + disimpan", dom2.window.localStorage.getItem("ste_start") === "2028-12-01" && dom2.window.localStorage.getItem("ste_end") === "2029-11-30");
+  dom2.document.getElementById("setStart").dispatchEvent(new dom2.window.Event("change", { bubbles: true }));
+  await sleep(50);
+  check("tukar mula: akhir automatik jadi 30 Nov 2029", txt(dom2.document, "#endDisplay").includes("30 Nov 2029") && dom2.window.localStorage.getItem("ste_end") === "2029-11-30");
+  dom2.document.getElementById("setStart").value = "";
+  dom2.document.getElementById("setStart").dispatchEvent(new dom2.window.Event("change", { bubbles: true }));
+  await sleep(50);
+  check("mula kosong: medan kembali ke tarikh tersimpan", dom2.document.getElementById("setStart").value === "2028-12-01");
+  dom2.window.saveStartDate();
+  check("saveStartDate: tempoh disimpan + mesej", txt(dom2.document, "#dateMsg").includes("Relief period saved") && dom2.window.localStorage.getItem("ste_start") === "2028-12-01");
 
   console.log("== 10. Upload manual (.spl + .rox) masih berfungsi ==");
   dom2.window.go("submit");
@@ -233,25 +291,45 @@ function makeDom() {
   check("permohonan kedua disimpan", !!sub2);
   await dom2.window.renderAdmin();
   await sleep(200);
+  const sellerBuf2 = fs.readFileSync(SELLER_SPL_PATH);
   const upBtn = dom2.document.querySelector('#adminList [data-action="upload"][data-id="' + sub2.id + '"]');
   upBtn.dispatchEvent(new dom2.window.MouseEvent("click", { bubbles: true, cancelable: true }));
   await sleep(100);
-  const spl2 = new dom2.window.File(["SPL-DATA"], "main.spl", { type: "application/octet-stream" });
   const rox2 = new dom2.window.File(["ROX-DATA"], "def5678.rox", { type: "application/octet-stream" });
-  const inSpl = dom2.document.getElementById("upSpl-" + sub2.id);
-  const inRox = dom2.document.getElementById("upRox-" + sub2.id);
-  Object.defineProperty(inSpl, "files", { value: [spl2] });
-  Object.defineProperty(inRox, "files", { value: [rox2] });
+  // Percubaan 1: templat kosong sebagai .spl — MESTI ditolak (1993).
+  const tplFile = new dom2.window.File([tplBuf], "main.spl", { type: "application/octet-stream" });
+  let inSpl = dom2.document.getElementById("upSpl-" + sub2.id);
+  let inRox = dom2.document.getElementById("upRox-" + sub2.id);
+  Object.defineProperty(inSpl, "files", { value: [tplFile], configurable: true });
+  Object.defineProperty(inRox, "files", { value: [rox2], configurable: true });
   inSpl.dispatchEvent(new dom2.window.Event("change", { bubbles: true }));
   inRox.dispatchEvent(new dom2.window.Event("change", { bubbles: true }));
-  const saveBtn = dom2.document.querySelector('#adminList [data-action="save-upload"][data-id="' + sub2.id + '"]');
+  let saveBtn = dom2.document.querySelector('#adminList [data-action="save-upload"][data-id="' + sub2.id + '"]');
+  saveBtn.dispatchEvent(new dom2.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  await sleep(300);
+  const upMsg1 = dom2.document.getElementById("upMsg-" + sub2.id);
+  check("upload manual: templat kosong (1993) ditolak", !!upMsg1 && upMsg1.textContent.includes("templat kosong"));
+  const rowsB1 = await dom2.window.dbAll();
+  check("upload manual: ditolak — status kekal Menunggu", rowsB1.find(s => s.id === sub2.id).status === "wait");
+  // Percubaan 2: main.spl penuh seller — diterima.
+  upBtn.dispatchEvent(new dom2.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  await sleep(100);
+  const spl2 = new dom2.window.File([sellerBuf2], "main.spl", { type: "application/octet-stream" });
+  inSpl = dom2.document.getElementById("upSpl-" + sub2.id);
+  inRox = dom2.document.getElementById("upRox-" + sub2.id);
+  Object.defineProperty(inSpl, "files", { value: [spl2], configurable: true });
+  Object.defineProperty(inRox, "files", { value: [rox2], configurable: true });
+  inSpl.dispatchEvent(new dom2.window.Event("change", { bubbles: true }));
+  inRox.dispatchEvent(new dom2.window.Event("change", { bubbles: true }));
+  saveBtn = dom2.document.querySelector('#adminList [data-action="save-upload"][data-id="' + sub2.id + '"]');
   saveBtn.dispatchEvent(new dom2.window.MouseEvent("click", { bubbles: true, cancelable: true }));
   await sleep(300);
   const rowsC = await dom2.window.dbAll();
   const sub2b = rowsC.find(s => s.id === sub2.id);
   check("upload manual: status jadi Sedia", sub2b && sub2b.status === "ready");
-  check("upload manual: main.spl disimpan", sub2b && sub2b.files.spl && sub2b.files.spl.size === 8);
+  check("upload manual: main.spl penuh disimpan (44304 bait)", sub2b && sub2b.files.spl && sub2b.files.spl.size === 44304);
   check("upload manual: .rox disimpan", sub2b && sub2b.files.rox && sub2b.files.rox.name === "def5678.rox");
+  check("upload manual: ZIP dibina", sub2b && sub2b.files.zip && sub2b.files.zip.name === "DEF5678_SKD_Extension.zip");
 
   console.log("== 11. Validasi lain ==");
   dom2.window.go("submit");
@@ -264,14 +342,14 @@ function makeDom() {
   dom2.window.setRoz(bad);
   check("fail bukan .roz ditolak", txt(dom2.document, "#submitMsg").includes("Only *.roz"));
 
-  console.log("== 12. v4.2: tarikh mula/akhir — lalai hari ini, Generate tulis tarikh ke kepala ==");
+  console.log("== 12. v4.4: satu tarikh mula — lalai hari ini, Generate tulis tarikh ke kepala ==");
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const end364 = new Date(today); end364.setDate(end364.getDate() + 364);
   const dom3 = makeDom();
   await sleep(400);
   check("dom baharu: medan mula tunjuk hari ini (" + iso(today) + ")", dom3.document.getElementById("setStart").value === iso(today));
-  check("dom baharu: medan akhir tunjuk hari ini + 364 hari", dom3.document.getElementById("setEnd").value === iso(end364));
+  check("dom baharu: paparan akhir automatik hari ini + 364 hari", txt(dom3.document, "#endDisplay").includes(iso(end364)));
   check("dom baharu: nota penjana sebut tempoh lalai", txt(dom3.document, "#genNote").includes("Dec " + today.getFullYear()));
   check("dom baharu: tiada tarikh tersimpan lagi", dom3.window.localStorage.getItem("ste_start") === null && dom3.window.localStorage.getItem("ste_end") === null);
   check("butang 'Hari ini' wujud", !!dom3.document.querySelector('button[onclick="resetDatesToday()"]'));
@@ -311,9 +389,11 @@ function makeDom() {
   dom3.document.getElementById("setStart").dispatchEvent(new dom3.window.Event("change", { bubbles: true }));
   await sleep(50);
   check("override tarikh mula 2028-12-01 disimpan (atasi lalai)", dom3.window.localStorage.getItem("ste_start") === "2028-12-01");
+  check("override: paparan akhir automatik 30 Nov 2029", txt(dom3.document, "#endDisplay").includes("30 Nov 2029"));
   dom3.window.resetDatesToday();
   await sleep(50);
   check("'Hari ini': medan mula kembali ke hari ini", dom3.document.getElementById("setStart").value === iso(today));
+  check("'Hari ini': paparan akhir kembali ke hari ini + 364", txt(dom3.document, "#endDisplay").includes(iso(end364)));
   check("'Hari ini': simpanan kembali ke hari ini", dom3.window.localStorage.getItem("ste_start") === iso(today));
   check("tiada ralat jsdom dalam sesi dom3", dom3.errors.length === 0);
 
@@ -335,8 +415,6 @@ function makeDom() {
   await sleep(200);
   dom4.document.getElementById("setStart").value = "2028-12-01";
   dom4.document.getElementById("setStart").dispatchEvent(new dom4.window.Event("change", { bubbles: true }));
-  dom4.document.getElementById("setEnd").value = "2029-11-30";
-  dom4.document.getElementById("setEnd").dispatchEvent(new dom4.window.Event("change", { bubbles: true }));
   await sleep(50);
   await dom4.window.renderAdmin();
   await sleep(200);
@@ -361,6 +439,27 @@ function makeDom() {
   check("Generate (templat penuh): masih ada data jadual (SK SELAMA)", spl4 && spl4.includes(Buffer.from("SK SELAMA")));
   check("Generate (templat penuh): int32@20==1, @24==12, @28==2028", spl4 && spl4.readInt32LE(20) === 1 && spl4.readInt32LE(24) === 12 && spl4.readInt32LE(28) === 2028);
   check("tiada ralat jsdom dalam sesi dom4", dom4.errors.length === 0);
+
+  console.log("== 14. v4.4: ZIP unit + pengawal 1993 (inspectSpl / verifySplDates) ==");
+  check("crc32('123456789') == 0xCBF43926 (nilai piawai)", window.crc32(Buffer.from("123456789")) === 0xCBF43926);
+  const zSmall = await window.buildZip([
+    {name: "a.txt", data: new window.Uint8Array([104, 105])},
+    {name: "b.bin", data: new window.Uint8Array([0, 1, 2, 3])}
+  ]);
+  const zSmallBuf = Buffer.from(await zSmall.arrayBuffer());
+  const zpSmall = parseZip(zSmallBuf);
+  check("buildZip: 2 entri, nama betul", !!zpSmall && zpSmall.count === 2 && zpSmall.entries[0].name === "a.txt" && zpSmall.entries[1].name === "b.bin");
+  check("buildZip: data pusingan penuh + CRC", !!zpSmall && zpSmall.entries[0].data.toString() === "hi" && zpSmall.entries[1].data.length === 4 && zpSmall.entries.every(e => crc32test(e.data) === e.crc));
+  check("buildZip: saiz tepat (30+nama+data + 46+nama + 22)", !!zpSmall && zSmallBuf.length === (30 + 5 + 2) + (30 + 5 + 4) + (46 + 5) + (46 + 5) + 22);
+  const tplFile14 = new window.File([tplBuf], "main.spl", { type: "application/octet-stream" });
+  const tplInfo = await window.inspectSpl(tplFile14);
+  check("inspectSpl: templat kosong dikesan (1/1/1993)", tplInfo && tplInfo.ok === true && tplInfo.isTemplate === true && tplInfo.year === 1993);
+  const sellerFile = new window.File([sellerSpl], "main.spl", { type: "application/octet-stream" });
+  const sellerInfo = await window.inspectSpl(sellerFile);
+  check("inspectSpl: fail penuh seller BUKAN templat (1/12/2026)", sellerInfo && sellerInfo.ok === true && sellerInfo.isTemplate === false && sellerInfo.year === 2026);
+  check("verifySplDates: fail janaan 1/12/2028 SAH", await window.verifySplDates(sub.files.spl, new window.Date(2028, 11, 1)) === true);
+  check("verifySplDates: templat 1993 TIDAK SAH untuk 7/12/2026", await window.verifySplDates(tplFile14, new window.Date(2026, 11, 7)) === false);
+  check("zipFileName: KBA1008_SKS_Extension.zip", window.zipFileName({code: "KBA1008", shortName: "SKS"}) === "KBA1008_SKS_Extension.zip");
 
   console.log("\nRalat jsdom (dom1):", errors.length ? errors : "tiada");
   console.log(`\nRINGKASAN: ${pass} lulus, ${fail} gagal`);

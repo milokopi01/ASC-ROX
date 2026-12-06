@@ -1,20 +1,21 @@
 ====================================================================
-SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.2 (PERCUMA)
-PAKEJ GITHUB PAGES — AUTO-GENERATE .rox + main.spl IKUT TARIKH MULA/AKHIR RELIEF
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.4 (PERCUMA)
+PAKEJ GITHUB PAGES — AUTO-GENERATE .rox + main.spl IKUT TARIKH MULA + MUAT TURUN ZIP
 ====================================================================
 App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
 admin tekan "Generate" — app bina .rox + main.spl automatik
-mengikut Tarikh Mula/Akhir Relief dalam Tetapan Admin, guru
-muat turun dari My Submissions. TIADA resit bayaran, TIADA
-bayaran.
+mengikut Tarikh Mula Relief dalam Tetapan Admin (akhir
+automatik 365 hari), guru muat turun SATU FAIL ZIP
+(main.spl + .rox sekali) dari My Submissions. TIADA resit
+bayaran, TIADA bayaran.
 
 Kandungan zip:
   index.html     — app PWA satu fail (URL backend pada BARIS 5)
   Code.gs        — backend Google Apps Script (Sheet + Drive)
   manifest.json  — info PWA (install)
-  sw.js          — service worker (offline, cache ste-v4-2)
+  sw.js          — service worker (offline, cache ste-v4-4)
   BACA-SAYA.txt  — fail ini
-  _test/test.js  — ujian jsdom (91 semakan, lulus)
+  _test/test.js  — ujian jsdom (123 semakan, lulus)
 
 --------------------------------------------------------------------
 KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
@@ -34,6 +35,30 @@ disediakan: deploy fail-fail ini ke GitHub Pages.
 --------------------------------------------------------------------
 APA YANG BERUBAH DALAM v4 (berbanding v2)
 --------------------------------------------------------------------
+v4.4 — Satu tarikh mula + ZIP + pengawal 1993:
+Admin hanya set Tarikh Mula Relief (lalai hari ini) — Tarikh
+Akhir automatik mula + 364 hari (365 hari), tiada lagi medan
+tarikh akhir. Guru muat turun SATU ZIP (main.spl + .rox)
+dengan satu butang "Muat Turun ZIP"; pautan fail satu demi
+satu kekal. SIASATAN 1993: aliran Generate PENUH diuji dalam
+pelayar sebenar atas kod deploy — set tarikh hari ini DAN
+tanpa sentuh tarikh, kedua-duanya hasilkan main.spl tahun
+2026 (bukan 1993). Fail 1993 yang Naim nampak ialah templat
+kosong mentah itu sendiri (templat simpan 1/1/1993) — bukan
+fail janaan. Pengawal baharu: selepas Generate, app sahkan
+bait demi bait tarikh tertulis (kalau masih 1993, Generate
+dibatalkan); Upload manual TOLAK fail .spl templat kosong
+(1/1/1993); bahagian Templat kini papar tarikh asal templat.
+.rox kekal salinan bait-demi-bait .roz (SHA disahkan).
+v4.3 — Rekaan baharu (CSS sahaja, tiada perubahan fungsi):
+Hero jadi jalur gradien navy-biru dengan corak titik, butang
+utama gradien biru-cyan dengan bayang, kad langkah dengan
+lencana nombor gradien + angkat bila hover, kad statistik
+dengan jalur warna atas (biru/hijau/amber) + nombor berwarna,
+header putih kaca, butang/input/modal dengan bayang lembut.
+Disemak visual sebenar (Chromium: desktop 1280px + telefon
+390px). NOTA: nombor kad statistik pertama pernah hilang
+(warna putih warisan hero) — dibaiki dalam v4.3 (nombor biru).
 v4.2 — Tarikh Mula/Akhir Relief (ganti Tahun Lanjutan v4.1):
 Admin kini tetapkan Tarikh Mula dan Tarikh Akhir relief dalam
 Settings. Tarikh mula ditulis ke kepala main.spl (hari @20,
@@ -130,25 +155,36 @@ JANGAN guna fail .rox v1 itu; cara betul ialah .rox = salinan
 asal (seperti yang portal ini jana automatik).
 
 --------------------------------------------------------------------
-2) CARA AUTO-GENERATE BEKERJA (v4.2)
+2) CARA AUTO-GENERATE BEKERJA (v4.4)
 --------------------------------------------------------------------
 Admin > Settings:
-  - Tarikh Mula Relief + Tarikh Akhir Relief. Lalai: mula =
-    hari ini, akhir = mula + 364 hari (fail meliputi 365
-    hari dari tarikh mula). Disimpan dalam pelayar admin.
+  - Tarikh Mula Relief SAHAJA (lalai hari ini). Tarikh Akhir
+    automatik = mula + 364 hari (fail meliputi 365 hari dari
+    tarikh mula) dan dipaparkan — tiada lagi medan tarikh
+    akhir. Disimpan dalam pelayar admin.
   - Templat main.spl: templat kosong aSc sudah terbina dalam
-    app. Admin boleh ganti dengan upload main.spl lain (sekali)
-    — cth main.spl PENUH seller, lihat 1A di atas.
+    app — tarikh asalnya (1/1/1993) dipaparkan supaya jelas
+    ia akan diganti semasa Generate. Admin boleh ganti dengan
+    upload main.spl lain (sekali) — cth main.spl PENUH seller,
+    lihat 1A di atas.
 
 Admin > mana-mana permohonan > "Generate .rox + main.spl":
   1. .rox = salinan bait-demi-bait fail .roz pelanggan
-     (nama: nama .roz asal, hujung .roz -> .rox).
+     (nama: nama .roz asal, hujung .roz -> .rox). Fail .rox
+     sangat sensitif — app TIDAK PERNAH ubah kandungannya.
   2. main.spl = templat + Tarikh Mula Relief ditulis sebagai
      hari @20, bulan @24, tahun @28 (disahkan baca-balik).
-     Tarikh Akhir disimpan pada permohonan + Sheet (2 lajur
-     baharu) dan ditunjuk di kad permohonan.
-  3. Kedua-dua fail disimpan pada permohonan itu, status jadi
-     "Ready" — guru muat turun dari My Submissions.
+     SELEPAS itu app sahkan sekali lagi bait demi bait bahawa
+     tarikh itu betul-betul tertulis — kalau tahun masih 1993,
+     Generate dibatalkan dan tiada fail disimpan.
+  3. ZIP dibina (main.spl + .rox, kaedah STORE + CRC32) dan
+     disimpan bersama fail-fail itu; status jadi "Ready" —
+     guru muat turun SATU ZIP dari My Submissions (butang
+     "Muat Turun ZIP"); pautan main.spl dan .rox satu demi
+     satu kekal di bawahnya.
+  4. Upload manual kini TOLAK fail .spl templat kosong
+     (1 Jan 1993) dengan mesej jelas — fail itu bukan fail
+     janaan.
 
 JUJUR: main.spl auto (templat kosong) TIDAK mengandungi data
 jadual sekolah seperti fail penuh seller (import data hanya
@@ -171,8 +207,11 @@ nama yang sama tepat — jangan tukar nama fail itu.
 --------------------------------------------------------------------
 3) DEPLOY PENUH (GURU ↔ ADMIN MERENTAS PERANTI)
 --------------------------------------------------------------------
-A. Backend (sekali sahaja — jika belum deploy, atau deploy
-   semula sebagai New version jika sudah deploy Code.gs v4.1):
+A. Backend — WAJIB deploy semula sebagai New version
+   (Code.gs kini v4.3: lajur ZIP baharu + simpan fail ZIP):
+   Jika sudah deploy v4.2, deploy semula Code.gs ini sebagai
+   New version (URL kekal sama) — kalau tidak, butang ZIP
+   dalam mod live tidak ada fail ZIP untuk dimuat turun.
    1. Sheet dan folder Drive SUDAH ditetapkan dalam Code.gs
       BARIS 5–6 (Sheet ID + folder Drive "ASC-ROX") — tidak
       perlu buat Sheet baharu.
@@ -183,11 +222,11 @@ A. Backend (sekali sahaja — jika belum deploy, atau deploy
       Who has access: Anyone.
    4. Salin URL Web App (/exec).
    Nota: Code.gs ini sudah ada action getRoz (admin ambil semula
-   fail .roz dari Drive untuk Generate) + 2 lajur baharu
-   'Tarikh Mula/Akhir Relief' dalam Sheet SUBMISSIONS (kepala
-   ditambah automatik pada helaian lama bila backend pertama
-   kali jalan). Jika sudah deploy v4.1, deploy semula sebagai
-   New version dengan Code.gs ini (URL kekal sama).
+   fail .roz dari Drive untuk Generate) + lajur 'Tarikh
+   Mula/Akhir Relief' + lajur 'ZIP URL' (kolum 14) dalam Sheet
+   SUBMISSIONS (kepala ditambah automatik pada helaian lama bila
+   backend pertama kali jalan). Deploy semula sebagai New
+   version dengan Code.gs ini (URL kekal sama).
 
 B. App (GitHub Pages — WAJIB untuk muat turun berfungsi):
    1. Buat repo GitHub baharu (cth school-timetable-extension).
@@ -232,9 +271,8 @@ tukar PIN selepas deploy jika tidak mahu orang lain nampak.
 - Mod Demo (tanpa URL backend): data hanya dalam pelayar itu
   (IndexedDB) — guru dan admin mesti guna pelayar/peranti yang
   sama. Deploy backend untuk kongsi merentas peranti.
-- Tempoh relief: tarikh akhir mesti dalam 365 hari dari
-  tarikh mula (fail main.spl meliputi 365 hari dari tarikh
-  mula; akhir sebelum mula atau lebih 365 hari ditolak).
+- Tempoh relief: akhir automatik = mula + 364 hari (365
+  hari). Fail main.spl meliputi 365 hari dari tarikh mula.
 - Setiap sekolah hanya nampak permohonannya sendiri dengan
   memasukkan kod sekolahnya di My Submissions.
 - Data v2 (localStorage) tidak dibawa ke v4 — hantar semula
@@ -243,16 +281,18 @@ tukar PIN selepas deploy jika tidak mahu orang lain nampak.
 --------------------------------------------------------------------
 6) UJIAN (sudah dijalankan 2026-12-07)
 --------------------------------------------------------------------
-node _test/test.js — 91/91 lulus (jsdom + fake-indexeddb):
+node _test/test.js — 123/123 lulus (jsdom + fake-indexeddb):
 hantar .roz sebenar SK_SELAMA_2026 (402,017 bait) → set
-tarikh mula 1 Dis 2028 → Generate terus (nod butang tidak
-dibina semula) → main.spl 16,781 bait int32@20=1, @24=12,
-@28=2028 (hanya bait 24, 28 berubah dari templat), .rox
-SHA-256 sama dengan .roz asal → pautan <a> blob: + download
-+ toast → refresh simulasi kekal Ready → PIN salah ditolak,
-fail bukan .roz ditolak, validasi tarikh (akhir sebelum mula
-dan tempoh 366 hari ditolak; 364 hari diterima), upload
-manual lulus.
+tarikh mula 1 Dis 2028 (akhir automatik 30 Nov 2029) →
+Generate terus (nod butang tidak dibina semula) → main.spl
+16,781 bait int32@20=1, @24=12, @28=2028 (hanya bait 24, 28
+berubah dari templat), .rox SHA-256 sama dengan .roz asal →
+ZIP KBA1008_SKS_Extension.zip (main.spl + .rox, CRC32 sah,
+disahkan sistem 'unzip -t' + 'unzip -p' bebas) → pautan <a>
+blob: + download + toast → refresh simulasi kekal Ready →
+PIN salah ditolak, fail bukan .roz ditolak, upload manual
+lulus (templat kosong 1993 ditolak, main.spl penuh seller
+diterima).
 v4.2 (13 semakan baharu): dom baharu tunjuk hari ini sebagai
 lalai (mula hari ini, akhir +364 hari), Generate tanpa sentuh
 tarikh tulis hari ini ke kepala main.spl, override tarikh
@@ -261,4 +301,5 @@ templat tersuai main.spl PENUH seller (44,304 bait) → Generate
 hasilkan fail penuh (ada "SK SELAMA", tarikh 1/12/2028).
 Perlukan: node + jsdom + fake-indexeddb (lihat _test/test.js).
 
-v4.2 — 2026-12-07
+v4.4 — 2026-12-07 (satu tarikh mula + ZIP + pengawal 1993;
+ujian 123/123; Code.gs v4.3 — deploy semula New version)
