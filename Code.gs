@@ -1,5 +1,5 @@
 /**
- * School Timetable Extension & File Delivery — Backend (Code.gs) v4.1
+ * School Timetable Extension & File Delivery — Backend (Code.gs) v4.2
  * PERCUMA — tiada bayaran / tiada resit.
  */
 const SPREADSHEET_ID = '1ZWsxN0kXIyEemx2nYk0W8XXg1iI14Ma_5ewPqn31kO8';
@@ -28,7 +28,7 @@ const DRIVE_FOLDER_ID = '1ti9s1EuV9GOALTS1VcVmoGS7bno96INT';
 
 const SHEET_NAME = 'SUBMISSIONS';
 const FOLDER_NAME = 'Extension Jadual Sekolah';
-const HEADERS = ['ID', 'Kod Sekolah', 'Nama Pendek', 'Fail ROZ', 'Roz URL', 'Tarikh Hantar', 'Status', 'SPL URL', 'ROX URL', 'Nama ROX', 'Tarikh Siap'];
+const HEADERS = ['ID', 'Kod Sekolah', 'Nama Pendek', 'Fail ROZ', 'Roz URL', 'Tarikh Hantar', 'Status', 'SPL URL', 'ROX URL', 'Nama ROX', 'Tarikh Siap', 'Tarikh Mula Relief', 'Tarikh Akhir Relief'];
 
 function getSheet_() {
   const ss = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
@@ -37,6 +37,11 @@ function getSheet_() {
     sh = ss.insertSheet(SHEET_NAME);
     sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
     sh.setFrozenRows(1);
+  } else {
+    // Naik taraf helaian lama (11 lajur) ke 13 lajur — tambah
+    // kepala 'Tarikh Mula/Akhir Relief' bila belum ada (v4.2).
+    const h = sh.getRange(1, 1, 1, HEADERS.length).getValues()[0];
+    if (h.join('|') !== HEADERS.join('|')) sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
   }
   return sh;
 }
@@ -72,12 +77,13 @@ function rowToSub_(r) {
     status: r[6] === 'ready' ? 'ready' : 'wait',
     splUrl: r[7] || '', roxUrl: r[8] || '', roxName: r[9] || '',
     readyAt: r[10] ? new Date(r[10]).getTime() : null,
+    startDate: r[11] || '', endDate: r[12] || '',
     files: {}
   };
 }
 
 function doGet(e) {
-  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v4.1' });
+  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v4.2' });
 }
 
 function doPost(e) {
@@ -99,7 +105,7 @@ function doPost(e) {
         const folder = getFolder_();
         const rozFile = saveFile_(folder, body.rozBase64, code + '_' + (body.rozName || 'timetable.roz'));
         const sh = getSheet_();
-        sh.appendRow([id, code, shortName, body.rozName || 'timetable.roz', dlUrl_(rozFile), new Date(), 'wait', '', '', '', '']);
+        sh.appendRow([id, code, shortName, body.rozName || 'timetable.roz', dlUrl_(rozFile), new Date(), 'wait', '', '', '', '', '', '']);
         return out_({ ok: true, id: id, rozUrl: dlUrl_(rozFile) });
       }
 
@@ -151,6 +157,8 @@ function doPost(e) {
         sh.getRange(rowIdx, 9).setValue(dlUrl_(roxFile));
         sh.getRange(rowIdx, 10).setValue(body.roxName || 'timetable.rox');
         sh.getRange(rowIdx, 11).setValue(new Date());
+        sh.getRange(rowIdx, 12).setValue(body.startDate || '');
+        sh.getRange(rowIdx, 13).setValue(body.endDate || '');
         return out_({ ok: true, splUrl: dlUrl_(splFile), roxUrl: dlUrl_(roxFile) });
       }
 

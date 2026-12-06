@@ -1,19 +1,20 @@
 ====================================================================
-SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.1 (PERCUMA)
-PAKEJ GITHUB PAGES — AUTO-GENERATE .rox + main.spl IKUT TAHUN
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.2 (PERCUMA)
+PAKEJ GITHUB PAGES — AUTO-GENERATE .rox + main.spl IKUT TARIKH MULA/AKHIR RELIEF
 ====================================================================
 App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
 admin tekan "Generate" — app bina .rox + main.spl automatik
-mengikut tahun dalam Tetapan Admin, guru muat turun dari
-My Submissions. TIADA resit bayaran, TIADA bayaran.
+mengikut Tarikh Mula/Akhir Relief dalam Tetapan Admin, guru
+muat turun dari My Submissions. TIADA resit bayaran, TIADA
+bayaran.
 
 Kandungan zip:
   index.html     — app PWA satu fail (URL backend pada BARIS 5)
   Code.gs        — backend Google Apps Script (Sheet + Drive)
   manifest.json  — info PWA (install)
-  sw.js          — service worker (offline, cache ste-v4)
+  sw.js          — service worker (offline, cache ste-v4-2)
   BACA-SAYA.txt  — fail ini
-  _test/test.js  — ujian jsdom (78 semakan, lulus)
+  _test/test.js  — ujian jsdom (91 semakan, lulus)
 
 --------------------------------------------------------------------
 KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
@@ -33,21 +34,34 @@ disediakan: deploy fail-fail ini ke GitHub Pages.
 --------------------------------------------------------------------
 APA YANG BERUBAH DALAM v4 (berbanding v2)
 --------------------------------------------------------------------
+v4.2 — Tarikh Mula/Akhir Relief (ganti Tahun Lanjutan v4.1):
+Admin kini tetapkan Tarikh Mula dan Tarikh Akhir relief dalam
+Settings. Tarikh mula ditulis ke kepala main.spl (hari @20,
+bulan @24, tahun @28); fail meliputi jadual 365 hari dari
+tarikh mula, jadi tarikh akhir mesti dalam 365 hari itu
+(disahkan — akhir sebelum mula atau lebih 365 hari ditolak).
+Lalai: mula = hari ini (dikesan automatik), akhir = mula +
+364 hari. Butang "Hari ini" kembalikan ke hari ini. Tempoh
+yang dipilih disimpan pada setiap permohonan (ditunjuk di
+kad permohonan + 2 lajur baharu dalam Sheet SUBMISSIONS).
 v4.1 — Tahun semasa dikesan automatik: Tahun Lanjutan kini lalai
 kepada tahun kalendar semasa dari tarikh peranti (bukan lagi
 2027 tetap). Admin masih boleh ubah tahun itu (1900–9999) dan
 simpanan admin mengatasi nilai auto. Butang "Tahun semasa" di
 Settings kembalikan tahun ke tahun semasa dan simpan.
-1. Tahun Lanjutan: 1900–9999 (dulu 2000–2100). Lalai: tahun semasa.
-   Contoh: 2027, 2030, 3000 — ditulis ke main.spl sebagai int32
-   pada offset bait 28.
-2. Baiki "ketikan Generate ditelan": handler 'change' medan tahun
-   kini HANYA simpan tahun + kemas kini nota penjana — ia tidak
-   lagi membina semula senarai admin. Semua tindakan admin
-   (Generate, Upload, Delete, muat turun) lalu SATU pendengar
-   klik pada bekas senarai yang stabil, jadi klik tidak hilang
-   bila senarai dilukis semula. Taip tahun lepas tu terus tekan
-   Generate pun jalan.
+1. Tarikh Mula/Akhir Relief: ganti Tahun Lanjutan. Mula
+   ditulis ke main.spl sebagai hari @20, bulan @24, tahun
+   @28 (cth mula 1 Dis 2028 → 1/12/2028; hanya bait 24 dan
+   28 berubah dari templat kosong).
+2. Baiki "ketikan Generate ditelan": handler 'change' medan
+   tarikh kini HANYA simpan tarikh + kemas kini nota penjana
+   — ia tidak lagi membina semula senarai admin. Semua
+   tindakan admin (Generate, Upload, Delete, muat turun)
+   lalu SATU pendengar klik pada bekas senarai yang stabil,
+   jadi klik tidak hilang bila senarai dilukis semula. Ubah
+   tarikh lepas tu terus tekan Generate pun jalan. (Nota:
+   ubah satu tarikh tidak pernah "melantun" balik — akhir
+   diselaraskan automatik supaya tempoh kekal sah.)
 3. Muat turun: setiap kawalan muat turun kini elemen <a> sebenar
    dengan href blob: + atribut download (klik natif, bukan
    a.click() sintetik), dengan pautan "Open in new tab" untuk
@@ -62,6 +76,35 @@ Settings kembalikan tahun ke tahun semasa dan simpan.
 5. PIN admin kekal 202020. Templat main.spl terbina dalam tidak
    berubah (16,781 bait, SHA-256 e78a0c03…). .rox kekal salinan
    bait-demi-bait .roz. Aliran Upload manual seller dikekalkan.
+
+--------------------------------------------------------------------
+1A) KENAPA FAIL JANAAN TIDAK SAMA DENGAN FAIL YANG BERFUNGSI
+    (KAJIAN 2026-12-07 — fail main-d0ecc4ad.spl Naim)
+--------------------------------------------------------------------
+Fail yang berfungsi (main-d0ecc4ad.spl, 44,304 bait) = fail
+PENUH seller (tahun 2026, mula 1 Dis 2026) — bezanya hanya
+~2,850 medan bernilai 6 yang dikosongkan (0) + satu kiraan
+34 -> 6; ia masih ada SEMUA data jadual (guru, kelas, bilik,
+subjek) dan nama fail .rox yang dipaut.
+
+Fail janaan portal (16,781 bait) = templat KOSONG + tarikh —
+ia TIADA sebarang data jadual dan TIADA nama fail .roz/.rox
+langsung di dalamnya. Sebab itu bila dibuka dalam aSc ia
+dokumen kosong (dan aSc tanya tahun akademik dengan senarai
+yang had 2025). Itu bukan pepijat tetapan — templat kosong
+memang tidak ada data untuk diimport.
+
+JALAN KELUAR (sudah disokong app ini): admin muat naik
+main.spl PENUH yang berfungsi itu sebagai "Templat main.spl"
+di Settings (sekali sahaja). Lepas itu Generate akan tulis
+tarikh mula pilihan ke dalam fail PENUH itu — hasilnya fail
+44,304 bait yang ada data jadual + tarikh betul (disahkan
+ujian: 44304 bait, ada "SK SELAMA", hari/bulan/tahun betul).
+PERINGATAN: fail penuh itu data SK SELAMA — jadi cara ini
+betul untuk permohonan SK SELAMA sahaja. Untuk sekolah lain,
+admin guna "Upload manual" dengan main.spl penuh sekolah itu
+(seperti biasa), atau guru pautkan .rox dalam aSc selepas
+buka fail janaan kosong.
 
 --------------------------------------------------------------------
 1) APA YANG SELLER BUAT (KAJIAN 2026-12-07 — BUKTI FAIL)
@@ -87,33 +130,38 @@ JANGAN guna fail .rox v1 itu; cara betul ialah .rox = salinan
 asal (seperti yang portal ini jana automatik).
 
 --------------------------------------------------------------------
-2) CARA AUTO-GENERATE BEKERJA (v4)
+2) CARA AUTO-GENERATE BEKERJA (v4.2)
 --------------------------------------------------------------------
 Admin > Settings:
-  - Tahun Lanjutan: apa-apa tahun 1900–9999 (cth 2027, 2030,
-    3000). Lalai: tahun semasa (dikesan automatik dari tarikh
-    peranti). Disimpan dalam pelayar admin.
+  - Tarikh Mula Relief + Tarikh Akhir Relief. Lalai: mula =
+    hari ini, akhir = mula + 364 hari (fail meliputi 365
+    hari dari tarikh mula). Disimpan dalam pelayar admin.
   - Templat main.spl: templat kosong aSc sudah terbina dalam
-    app. Admin boleh ganti dengan upload main.spl lain (sekali).
+    app. Admin boleh ganti dengan upload main.spl lain (sekali)
+    — cth main.spl PENUH seller, lihat 1A di atas.
 
 Admin > mana-mana permohonan > "Generate .rox + main.spl":
   1. .rox = salinan bait-demi-bait fail .roz pelanggan
      (nama: nama .roz asal, hujung .roz -> .rox).
-  2. main.spl = templat kosong + tahun pilihan ditulis sebagai
-     int32 pada offset bait 28 (disahkan baca-balik).
+  2. main.spl = templat + Tarikh Mula Relief ditulis sebagai
+     hari @20, bulan @24, tahun @28 (disahkan baca-balik).
+     Tarikh Akhir disimpan pada permohonan + Sheet (2 lajur
+     baharu) dan ditunjuk di kad permohonan.
   3. Kedua-dua fail disimpan pada permohonan itu, status jadi
      "Ready" — guru muat turun dari My Submissions.
 
-JUJUR: main.spl auto ialah templat KOSONG + tahun — ia TIDAK
-mengandungi data jadual sekolah seperti fail penuh seller
-(import data hanya boleh dibuat dalam aSc sendiri). Guru perlu
-pautkan/import jadual dalam aSc Substitution, ATAU admin muat
-naik main.spl penuh dari seller melalui "Upload manual".
+JUJUR: main.spl auto (templat kosong) TIDAK mengandungi data
+jadual sekolah seperti fail penuh seller (import data hanya
+boleh dibuat dalam aSc sendiri). Guru perlu pautkan/import
+jadual dalam aSc Substitution, ATAU admin muat naik main.spl
+penuh dari seller melalui "Upload manual", ATAU admin jadikan
+main.spl penuh itu templat (lihat 1A).
 
-JUJUR (tahun jauh): tahun 3000 (dan 2099) BELUM pernah diuji
-dalam aSc — aSc rasminya guna satu fail Substitution untuk satu
-tahun persekolahan (365 hari). Kalau aSc tolak fail tahun jauh,
-guna tahun semasa dan lanjutkan setiap tahun melalui portal.
+JUJUR (tarikh jauh): tarikh mula 2028/2099/3000 BELUM pernah
+diuji dalam aSc — aSc rasminya guna satu fail Substitution
+untuk satu tahun persekolahan (365 hari). Kalau aSc tolak
+fail tarikh jauh, guna tarikh semasa dan lanjutkan setiap
+tahun melalui portal.
 
 PERINGATAN NAMA FAIL: main.spl penuh dari seller menyimpan
 nama fail .rox di dalamnya (cth "1796574773_SK SELAMA 2026.rox").
@@ -124,7 +172,7 @@ nama yang sama tepat — jangan tukar nama fail itu.
 3) DEPLOY PENUH (GURU ↔ ADMIN MERENTAS PERANTI)
 --------------------------------------------------------------------
 A. Backend (sekali sahaja — jika belum deploy, atau deploy
-   semula sebagai New version jika sudah deploy Code.gs v1):
+   semula sebagai New version jika sudah deploy Code.gs v4.1):
    1. Sheet dan folder Drive SUDAH ditetapkan dalam Code.gs
       BARIS 5–6 (Sheet ID + folder Drive "ASC-ROX") — tidak
       perlu buat Sheet baharu.
@@ -135,9 +183,11 @@ A. Backend (sekali sahaja — jika belum deploy, atau deploy
       Who has access: Anyone.
    4. Salin URL Web App (/exec).
    Nota: Code.gs ini sudah ada action getRoz (admin ambil semula
-   fail .roz dari Drive untuk Generate). Jika sudah deploy v1,
-   deploy semula sebagai New version dengan Code.gs ini (URL
-   kekal sama).
+   fail .roz dari Drive untuk Generate) + 2 lajur baharu
+   'Tarikh Mula/Akhir Relief' dalam Sheet SUBMISSIONS (kepala
+   ditambah automatik pada helaian lama bila backend pertama
+   kali jalan). Jika sudah deploy v4.1, deploy semula sebagai
+   New version dengan Code.gs ini (URL kekal sama).
 
 B. App (GitHub Pages — WAJIB untuk muat turun berfungsi):
    1. Buat repo GitHub baharu (cth school-timetable-extension).
@@ -155,8 +205,9 @@ C. Semak:
    1. Guru: Submit Request > Kod Sekolah (cth ABC1234),
       Nama Pendek (cth SKAS), fail .roz (maks 10 MB) > Submit.
    2. Admin: tab Admin > PIN 202020 > Settings > tetapkan
-      Tahun Lanjutan (cth 3000) > Save Year.
-   3. Admin: pada permohonan > taip tahun, TERUS tekan
+      Tarikh Mula/Akhir Relief (cth 1 Dis 2028 – 30 Nov 2029)
+      > Simpan Tarikh.
+   3. Admin: pada permohonan > TERUS tekan
       "Generate .rox + main.spl" > status jadi Ready.
    4. Guru: My Submissions > kod sekolah > tekan Download
       main.spl dan .rox — fail mesti sampai ke folder
@@ -181,7 +232,9 @@ tukar PIN selepas deploy jika tidak mahu orang lain nampak.
 - Mod Demo (tanpa URL backend): data hanya dalam pelayar itu
   (IndexedDB) — guru dan admin mesti guna pelayar/peranti yang
   sama. Deploy backend untuk kongsi merentas peranti.
-- Tahun: 1900–9999.
+- Tempoh relief: tarikh akhir mesti dalam 365 hari dari
+  tarikh mula (fail main.spl meliputi 365 hari dari tarikh
+  mula; akhir sebelum mula atau lebih 365 hari ditolak).
 - Setiap sekolah hanya nampak permohonannya sendiri dengan
   memasukkan kod sekolahnya di My Submissions.
 - Data v2 (localStorage) tidak dibawa ke v4 — hantar semula
@@ -190,17 +243,22 @@ tukar PIN selepas deploy jika tidak mahu orang lain nampak.
 --------------------------------------------------------------------
 6) UJIAN (sudah dijalankan 2026-12-07)
 --------------------------------------------------------------------
-node _test/test.js — 78/78 lulus (jsdom + fake-indexeddb):
-hantar .roz sebenar SK_SELAMA_2026 (402,017 bait) → Generate
-tahun 3000 terus selepas taip (55ms, nod butang tidak dibina
-semula) → main.spl 16,781 bait int32@28 = 3000, .rox SHA-256
-sama dengan .roz asal → pautan <a> blob: + download + toast →
-refresh simulasi kekal Ready → PIN salah ditolak, fail bukan
-.roz ditolak, tahun 1899/10000 ditolak, upload manual lulus.
-v4.1 (12 semakan baharu): dom baharu tunjuk tahun semasa 2026
-sebagai lalai, Generate tanpa sentuh tahun tulis 2026 ke
-main.spl offset 28, override 3000 masih menang, butang
-"Tahun semasa" kembalikan ke 2026.
+node _test/test.js — 91/91 lulus (jsdom + fake-indexeddb):
+hantar .roz sebenar SK_SELAMA_2026 (402,017 bait) → set
+tarikh mula 1 Dis 2028 → Generate terus (nod butang tidak
+dibina semula) → main.spl 16,781 bait int32@20=1, @24=12,
+@28=2028 (hanya bait 24, 28 berubah dari templat), .rox
+SHA-256 sama dengan .roz asal → pautan <a> blob: + download
++ toast → refresh simulasi kekal Ready → PIN salah ditolak,
+fail bukan .roz ditolak, validasi tarikh (akhir sebelum mula
+dan tempoh 366 hari ditolak; 364 hari diterima), upload
+manual lulus.
+v4.2 (13 semakan baharu): dom baharu tunjuk hari ini sebagai
+lalai (mula hari ini, akhir +364 hari), Generate tanpa sentuh
+tarikh tulis hari ini ke kepala main.spl, override tarikh
+mula disimpan, butang "Hari ini" kembalikan ke hari ini, dan
+templat tersuai main.spl PENUH seller (44,304 bait) → Generate
+hasilkan fail penuh (ada "SK SELAMA", tarikh 1/12/2028).
 Perlukan: node + jsdom + fake-indexeddb (lihat _test/test.js).
 
-v4.1 — 2026-12-07
+v4.2 — 2026-12-07

@@ -1,6 +1,6 @@
-/* Ujian index.html — School Timetable Extension v4.1 (GitHub Pages)
+/* Ujian index.html — School Timetable Extension v4.2 (GitHub Pages)
    Aliran: hantar .roz SEBENAR -> My Submissions (Menunggu) -> Admin PIN 202020 ->
-   taip 3000 -> tekan Generate TERUS (tiada ketikan lain) -> Sedia ->
+   set tarikh mula 1 Dis 2028 -> tekan Generate TERUS (tiada ketikan lain) -> Sedia ->
    pautan <a> muat turun hidup -> refresh (JSDOM baharu, IndexedDB sama) ->
    kekal Sedia. Storan: IndexedDB (fake-indexeddb, dikongsi antara dua JSDOM).
    Jalankan: node _test/test.js */
@@ -12,6 +12,7 @@ const FDBFactory = require("/home/hatch/workspace/dt-test-node/node_modules/fake
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const ROZ_PATH = "/home/hatch/workspace/extension-sk-selama-2027/SK_SELAMA_2026_ASAL.roz";
+const SELLER_SPL_PATH = "/home/hatch/workspace/extension-sk-selama-2099/main-2026-ASAL.spl";
 const rozBuf = fs.readFileSync(ROZ_PATH);
 const ROZ_SHA = crypto.createHash("sha256").update(rozBuf).digest("hex");
 const EXPECTED_TPL_SHA = "e78a0c03934c0a9fdf946cc1c3a5dc0f00400427a5456c6479a78b306a02325d";
@@ -121,16 +122,19 @@ function makeDom() {
   await sleep(200);
   check("admin nampak permohonan KBA1008", txt(document, "#adminList").includes("KBA1008"));
 
-  console.log("== 5. Ketik Generate TERUS selepas taip 3000 (uji pepijat ditelan) ==");
+  console.log("== 5. Ketik Generate TERUS selepas set tarikh 1 Dis 2028 (uji pepijat ditelan) ==");
   const genBtnBefore = document.querySelector('#adminList [data-action="generate"]');
   check("butang Generate wujud (data-action, bukan onclick)", !!genBtnBefore);
-  document.getElementById("setYear").value = "3000";
-  document.getElementById("setYear").dispatchEvent(new window.Event("change", { bubbles: true }));
+  document.getElementById("setStart").value = "2028-12-01";
+  document.getElementById("setStart").dispatchEvent(new window.Event("change", { bubbles: true }));
+  document.getElementById("setEnd").value = "2029-11-30";
+  document.getElementById("setEnd").dispatchEvent(new window.Event("change", { bubbles: true }));
   await sleep(50);
   const genBtnAfter = document.querySelector('#adminList [data-action="generate"]');
-  check("medan tahun 'change' TIDAK bina semula senarai (nod butang sama)", genBtnAfter === genBtnBefore);
-  check("nota penjana dikemas kini ke tahun 3000", txt(document, "#genNote").includes("3000"));
-  check("tahun 3000 disimpan", window.localStorage.getItem("ste_year") === "3000");
+  check("medan tarikh 'change' TIDAK bina semula senarai (nod butang sama)", genBtnAfter === genBtnBefore);
+  check("nota penjana sebut tempoh Dis 2028 – Nov 2029", txt(document, "#genNote").includes("Dec 2028") && txt(document, "#genNote").includes("Nov 2029"));
+  check("tarikh mula disimpan", window.localStorage.getItem("ste_start") === "2028-12-01");
+  check("tarikh akhir disimpan", window.localStorage.getItem("ste_end") === "2029-11-30");
   const t0 = Date.now();
   genBtnAfter.dispatchEvent(new window.MouseEvent("click", { bubbles: true, cancelable: true }));
   let readyMs = -1;
@@ -151,9 +155,12 @@ function makeDom() {
   const sub = rows2[0];
   const splBuf = sub && sub.files.spl ? Buffer.from(await sub.files.spl.arrayBuffer()) : null;
   check("main.spl: saiz 16781", splBuf && splBuf.length === 16781);
-  check("main.spl: int32@28 == 3000", splBuf && splBuf.readInt32LE(28) === 3000);
+  check("main.spl: int32@20 == 1 (hari mula)", splBuf && splBuf.readInt32LE(20) === 1);
+  check("main.spl: int32@24 == 12 (bulan mula)", splBuf && splBuf.readInt32LE(24) === 12);
+  check("main.spl: int32@28 == 2028 (tahun mula)", splBuf && splBuf.readInt32LE(28) === 2028);
   check("main.spl: kepala 149/365 kekal", splBuf && splBuf.readInt32LE(0) === 149 && splBuf.readInt32LE(4) === 365);
-  check("main.spl: hanya bait 28-29 berubah dari templat", splBuf && (() => { const d = []; for (let i = 0; i < tplBuf.length; i++) if (tplBuf[i] !== splBuf[i]) d.push(i); return d.length === 2 && d[0] === 28 && d[1] === 29; })());
+  check("main.spl: hanya bait 24, 28 berubah dari templat", splBuf && (() => { const d = []; for (let i = 0; i < tplBuf.length; i++) if (tplBuf[i] !== splBuf[i]) d.push(i); return d.length === 2 && d[0] === 24 && d[1] === 28; })());
+  check("permohonan simpan tarikh mula/akhir", sub && sub.startDate === "2028-12-01" && sub.endDate === "2029-11-30");
   const roxBuf = sub && sub.files.rox ? Buffer.from(await sub.files.rox.arrayBuffer()) : null;
   check(".rox: nama jadi .rox", sub && sub.files.rox && sub.files.rox.name === "SK_SELAMA_2026.rox");
   check(".rox: SHA-256 sama dengan .roz asal", roxBuf && crypto.createHash("sha256").update(roxBuf).digest("hex") === ROZ_SHA);
@@ -183,7 +190,7 @@ function makeDom() {
   check("selepas refresh: 1 permohonan dipulihkan", rows3.length === 1);
   check("selepas refresh: status kekal Sedia", rows3[0] && rows3[0].status === "ready");
   const splBuf2 = rows3[0] && rows3[0].files.spl ? Buffer.from(await rows3[0].files.spl.arrayBuffer()) : null;
-  check("selepas refresh: main.spl masih tahun 3000", splBuf2 && splBuf2.readInt32LE(28) === 3000);
+  check("selepas refresh: main.spl masih 1/12/2028", splBuf2 && splBuf2.readInt32LE(20) === 1 && splBuf2.readInt32LE(24) === 12 && splBuf2.readInt32LE(28) === 2028);
   const roxBuf2 = rows3[0] && rows3[0].files.rox ? Buffer.from(await rows3[0].files.rox.arrayBuffer()) : null;
   check("selepas refresh: .rox masih SHA sama", roxBuf2 && crypto.createHash("sha256").update(roxBuf2).digest("hex") === ROZ_SHA);
   dom2.window.go("my");
@@ -195,20 +202,23 @@ function makeDom() {
   check("selepas refresh: pautan <a> .rox wujud", !!dom2.document.querySelector('#myList a[data-action="download"][data-kind="rox"]'));
   check("tiada ralat jsdom dalam sesi refresh", dom2.errors.length === 0);
 
-  console.log("== 9. Validasi tahun 1900–9999 ==");
+  console.log("== 9. Validasi tarikh mula/akhir ==");
   dom2.window.go("admin");
   dom2.document.getElementById("adminPin").value = "202020";
   dom2.window.adminLogin();
   await sleep(200);
-  dom2.document.getElementById("setYear").value = "1899";
-  dom2.window.saveYear();
-  check("tahun 1899 ditolak (mesej 1900–9999)", txt(dom2.document, "#yearMsg").includes("1900") && txt(dom2.document, "#yearMsg").includes("9999"));
-  dom2.document.getElementById("setYear").value = "10000";
-  dom2.window.saveYear();
-  check("tahun 10000 ditolak", txt(dom2.document, "#yearMsg").includes("1900"));
-  dom2.document.getElementById("setYear").value = "3000";
-  dom2.window.saveYear();
-  check("tahun 3000 diterima + disimpan", dom2.window.localStorage.getItem("ste_year") === "3000");
+  dom2.document.getElementById("setStart").value = "2028-12-01";
+  dom2.document.getElementById("setEnd").value = "2028-11-30";
+  dom2.window.saveDates();
+  check("tarikh akhir sebelum mula ditolak", txt(dom2.document, "#dateMsg").includes("on or after"));
+  dom2.document.getElementById("setStart").value = "2026-12-01";
+  dom2.document.getElementById("setEnd").value = "2027-12-02";
+  dom2.window.saveDates();
+  check("tempoh 366 hari (>365) ditolak", txt(dom2.document, "#dateMsg").includes("365 days"));
+  dom2.document.getElementById("setStart").value = "2028-12-01";
+  dom2.document.getElementById("setEnd").value = "2029-11-30";
+  dom2.window.saveDates();
+  check("tempoh 1 Dis 2028 – 30 Nov 2029 (364 hari) diterima + disimpan", dom2.window.localStorage.getItem("ste_start") === "2028-12-01" && dom2.window.localStorage.getItem("ste_end") === "2029-11-30");
 
   console.log("== 10. Upload manual (.spl + .rox) masih berfungsi ==");
   dom2.window.go("submit");
@@ -254,14 +264,17 @@ function makeDom() {
   dom2.window.setRoz(bad);
   check("fail bukan .roz ditolak", txt(dom2.document, "#submitMsg").includes("Only *.roz"));
 
-  console.log("== 12. v4.1: tahun semasa dikesan automatik ==");
-  const CY = new Date().getFullYear();
+  console.log("== 12. v4.2: tarikh mula/akhir — lalai hari ini, Generate tulis tarikh ke kepala ==");
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const end364 = new Date(today); end364.setDate(end364.getDate() + 364);
   const dom3 = makeDom();
   await sleep(400);
-  check("dom baharu: medan tahun tunjuk tahun semasa (" + CY + ")", dom3.document.getElementById("setYear").value === String(CY));
-  check("dom baharu: nota penjana sebut tahun semasa", txt(dom3.document, "#genNote").includes(String(CY)));
-  check("dom baharu: tiada tahun tersimpan lagi", dom3.window.localStorage.getItem("ste_year") === null);
-  check("butang 'Tahun semasa' wujud", !!dom3.document.querySelector('button[onclick="useCurrentYear()"]'));
+  check("dom baharu: medan mula tunjuk hari ini (" + iso(today) + ")", dom3.document.getElementById("setStart").value === iso(today));
+  check("dom baharu: medan akhir tunjuk hari ini + 364 hari", dom3.document.getElementById("setEnd").value === iso(end364));
+  check("dom baharu: nota penjana sebut tempoh lalai", txt(dom3.document, "#genNote").includes("Dec " + today.getFullYear()));
+  check("dom baharu: tiada tarikh tersimpan lagi", dom3.window.localStorage.getItem("ste_start") === null && dom3.window.localStorage.getItem("ste_end") === null);
+  check("butang 'Hari ini' wujud", !!dom3.document.querySelector('button[onclick="resetDatesToday()"]'));
   dom3.window.go("submit");
   dom3.document.getElementById("fCode").value = "CUR1234";
   dom3.document.getElementById("fShort").value = "SKC";
@@ -271,7 +284,7 @@ function makeDom() {
   await sleep(200);
   const rowsD = await dom3.window.dbAll();
   const sub3 = rowsD.find(s => s.code === "CUR1234");
-  check("permohonan tahun-semasa disimpan", !!sub3);
+  check("permohonan tarikh-lalai disimpan", !!sub3);
   dom3.window.go("admin");
   dom3.document.getElementById("adminPin").value = "202020";
   dom3.window.adminLogin();
@@ -288,22 +301,68 @@ function makeDom() {
     const s = rows.find(r => r.id === sub3.id);
     if (s && s.status === "ready") { ready3 = true; break; }
   }
-  check("Generate tanpa sentuh tahun: status jadi Sedia", ready3);
+  check("Generate tanpa sentuh tarikh: status jadi Sedia", ready3);
   const rowsE = await dom3.window.dbAll();
   const sub3b = rowsE.find(s => s.id === sub3.id);
   const spl3 = sub3b && sub3b.files.spl ? Buffer.from(await sub3b.files.spl.arrayBuffer()) : null;
-  check("Generate tanpa sentuh tahun: main.spl int32@28 == tahun semasa (" + CY + ")", spl3 && spl3.readInt32LE(28) === CY);
-  dom3.document.getElementById("setYear").value = "3000";
-  dom3.document.getElementById("setYear").dispatchEvent(new dom3.window.Event("change", { bubbles: true }));
+  check("Generate tanpa sentuh tarikh: main.spl tulis hari ini (hari/bulan/tahun)", spl3 && spl3.readInt32LE(20) === today.getDate() && spl3.readInt32LE(24) === today.getMonth() + 1 && spl3.readInt32LE(28) === today.getFullYear());
+  check("Generate tanpa sentuh tarikh: permohonan simpan tempoh lalai", sub3b && sub3b.startDate === iso(today) && sub3b.endDate === iso(end364));
+  dom3.document.getElementById("setStart").value = "2028-12-01";
+  dom3.document.getElementById("setStart").dispatchEvent(new dom3.window.Event("change", { bubbles: true }));
   await sleep(50);
-  check("override 3000 disimpan (atasi auto)", dom3.window.localStorage.getItem("ste_year") === "3000");
-  dom3.window.useCurrentYear();
+  check("override tarikh mula 2028-12-01 disimpan (atasi lalai)", dom3.window.localStorage.getItem("ste_start") === "2028-12-01");
+  dom3.window.resetDatesToday();
   await sleep(50);
-  check("'Tahun semasa': medan kembali ke tahun semasa", dom3.document.getElementById("setYear").value === String(CY));
-  check("'Tahun semasa': simpanan kembali ke tahun semasa", dom3.window.localStorage.getItem("ste_year") === String(CY));
+  check("'Hari ini': medan mula kembali ke hari ini", dom3.document.getElementById("setStart").value === iso(today));
+  check("'Hari ini': simpanan kembali ke hari ini", dom3.window.localStorage.getItem("ste_start") === iso(today));
   check("tiada ralat jsdom dalam sesi dom3", dom3.errors.length === 0);
+
+  console.log("== 13. Templat tersuai: main.spl PENUH seller -> Generate hasilkan fail penuh ==");
+  const sellerSpl = fs.readFileSync(SELLER_SPL_PATH);
+  const dom4 = makeDom();
+  await sleep(400);
+  dom4.window.localStorage.setItem("ste_tpl", sellerSpl.toString("base64"));
+  dom4.window.go("submit");
+  dom4.document.getElementById("fCode").value = "KBA1008";
+  dom4.document.getElementById("fShort").value = "SKS";
+  const roz4 = new dom4.window.File([rozBuf], "SK_SELAMA_2026.roz", { type: "application/octet-stream" });
+  dom4.window.setRoz(roz4);
+  await dom4.window.submitRequest();
+  await sleep(200);
+  dom4.window.go("admin");
+  dom4.document.getElementById("adminPin").value = "202020";
+  dom4.window.adminLogin();
+  await sleep(200);
+  dom4.document.getElementById("setStart").value = "2028-12-01";
+  dom4.document.getElementById("setStart").dispatchEvent(new dom4.window.Event("change", { bubbles: true }));
+  dom4.document.getElementById("setEnd").value = "2029-11-30";
+  dom4.document.getElementById("setEnd").dispatchEvent(new dom4.window.Event("change", { bubbles: true }));
+  await sleep(50);
+  await dom4.window.renderAdmin();
+  await sleep(200);
+  const rowsF = await dom4.window.dbAll();
+  const sub4 = rowsF.find(s => s.code === "KBA1008" && s.status === "wait");
+  check("permohonan templat-penuh disimpan", !!sub4);
+  const gen4 = dom4.document.querySelector('#adminList [data-action="generate"][data-id="' + sub4.id + '"]');
+  check("butang Generate (templat penuh) wujud", !!gen4);
+  gen4.dispatchEvent(new dom4.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  let ready4 = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(50);
+    const rows = await dom4.window.dbAll();
+    const s = rows.find(r => r.id === sub4.id);
+    if (s && s.status === "ready") { ready4 = true; break; }
+  }
+  check("Generate (templat penuh): status jadi Sedia", ready4);
+  const rowsG = await dom4.window.dbAll();
+  const sub4b = rowsG.find(s => s.id === sub4.id);
+  const spl4 = sub4b && sub4b.files.spl ? Buffer.from(await sub4b.files.spl.arrayBuffer()) : null;
+  check("Generate (templat penuh): main.spl 44304 bait (fail penuh, bukan templat kosong)", spl4 && spl4.length === 44304);
+  check("Generate (templat penuh): masih ada data jadual (SK SELAMA)", spl4 && spl4.includes(Buffer.from("SK SELAMA")));
+  check("Generate (templat penuh): int32@20==1, @24==12, @28==2028", spl4 && spl4.readInt32LE(20) === 1 && spl4.readInt32LE(24) === 12 && spl4.readInt32LE(28) === 2028);
+  check("tiada ralat jsdom dalam sesi dom4", dom4.errors.length === 0);
 
   console.log("\nRalat jsdom (dom1):", errors.length ? errors : "tiada");
   console.log(`\nRINGKASAN: ${pass} lulus, ${fail} gagal`);
-  process.exit(fail || errors.length || dom2.errors.length || dom3.errors.length ? 1 : 0);
+  process.exit(fail || errors.length || dom2.errors.length || dom3.errors.length || dom4.errors.length ? 1 : 0);
 })().catch(e => { console.error("Ujian ranap:", e); process.exit(1); });

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz3Ook2Dt154Xkvq__RnX22LhZISp6gP_2VzvrKX0bdANuwC0dGSFfMNqFrTCKtD0l0/exec"; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
+<script>const WEB_APP_URL = ""; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>School Timetable Extension &amp; File Delivery</title>
 <meta name="description" content="Free school timetable extension and file delivery: submit your school code, short name and .roz file, and download your main.spl and .rox files.">
@@ -212,11 +212,12 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
         <h2>Auto-Generate Settings</h2>
         <p class="sub">When you tap “Generate” on a submission, the app builds the .rox and main.spl automatically for that customer — no manual file upload needed.</p>
         <div class="grid2">
-          <div class="field"><label for="setYear">Tahun Lanjutan (Target Year)</label><input type="text" id="setYear" inputmode="numeric" autocomplete="off" style="text-transform:none"><div class="hint">Auto-detected: the current year on this device. Change it if needed — any year from 1900 to 9999, e.g. 2030, 3000. Written into main.spl.</div></div>
-          <div class="field"><label>Templat main.spl</label><div class="small" id="tplStatus" style="padding:13px 0">Blank aSc template (built-in).</div><div class="hint">To replace it, upload a main.spl file here (one time). The year is written into the template at byte offset 28.</div><input type="file" id="inTpl" accept=".spl" style="margin-top:8px"></div>
+          <div class="field"><label for="setStart">Tarikh Mula Relief (Start Date)</label><input type="date" id="setStart" style="text-transform:none"><div class="hint">Written into main.spl (day, month, year at header offsets 20, 24, 28). Defaults to today.</div></div>
+          <div class="field"><label for="setEnd">Tarikh Akhir Relief (End Date)</label><input type="date" id="setEnd" style="text-transform:none"><div class="hint">Must be within 365 days from the start date — main.spl covers one school year (365 days) from the start.</div></div>
+          <div class="field"><label>Templat main.spl</label><div class="small" id="tplStatus" style="padding:13px 0">Blank aSc template (built-in).</div><div class="hint">To replace it, upload a main.spl file here (one time). The relief start date is written into the template at byte offsets 20 (day), 24 (month), 28 (year).</div><input type="file" id="inTpl" accept=".spl" style="margin-top:8px"></div>
         </div>
-        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveYear()">Save Year</button> <button class="btn btn-sec btn-sm" onclick="useCurrentYear()">Tahun semasa</button></div>
-        <div id="yearMsg"></div>
+        <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveDates()">Simpan Tarikh</button> <button class="btn btn-sec btn-sm" onclick="resetDatesToday()">Hari ini</button></div>
+        <div id="dateMsg"></div>
       </div>
     </div>
   </section>
@@ -228,7 +229,7 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Confirm</h3><p id="modalText"></p><div class="macts"><button class="btn btn-sec btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-pri btn-sm" id="modalOk" style="background:var(--red)">Delete</button></div></div></div>
 <script>
 "use strict";
-/* School Timetable Extension & File Delivery — v4.1 (GitHub Pages)
+/* School Timetable Extension & File Delivery — v4.2 (GitHub Pages)
    Storan demo: IndexedDB (ste_db_v4) — permohonan + fail (Blob/File)
    disimpan dalam pelayar ini dan kekal selepas refresh.
    Jika WEB_APP_URL (baris 5) diisi dengan URL Web App Code.gs, data
@@ -236,15 +237,17 @@ footer{margin-top:40px;text-align:center;color:var(--muted);font-size:13px}
 const DB_NAME = "ste_db_v4";
 const DB_STORE = "subs";
 const LS_PIN = "ste_admin_pin";
-const LS_YEAR = "ste_year";
+const LS_START = "ste_start";
+const LS_END = "ste_end";
 const LS_TPL = "ste_tpl";
 const DEFAULT_PIN = "202020";
-/* v4.1: Tahun Lanjutan lalai dikesan automatik dari tarikh peranti
-   (tahun kalendar semasa) — bukan lagi 2027 tetap. Simpanan admin
-   (localStorage ste_year) masih mengatasi nilai auto ini. */
-const DEFAULT_YEAR = new Date().getFullYear();
-const YEAR_MIN = 1900;
-const YEAR_MAX = 9999;
+/* v4.2: admin tetapkan Tarikh Mula + Tarikh Akhir relief (ganti
+   Tahun Lanjutan v4.1). Tarikh mula ditulis ke kepala main.spl
+   (hari @20, bulan @24, tahun @28); fail meliputi jadual 365 hari
+   dari tarikh mula, jadi tarikh akhir mesti dalam 365 hari itu.
+   Lalai: mula = hari ini (dikesan automatik dari tarikh peranti),
+   akhir = mula + 364 hari. Simpanan admin mengatasi nilai lalai. */
+const RELIEF_DAYS = 365;
 const MAX_ROZ = 10 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -418,19 +421,39 @@ function dlAnchor(sub, kind, label, cls){
      seperti fail seller hanya boleh dibuat dalam aSc sendiri).
      Untuk main.spl penuh dari seller, guna "Upload manual". */
 const MAIN_SPL_TEMPLATE_B64 = "lQAAAG0BAAAhAQAAAAAAAAAAAAABAAAAAQAAAMkHAAABAAAADlVua25vd24gcmVhc29uAAEtAAAAAMXS8BO3JiAvAwAAAAxVbmtub3duIHR5cGUAAS1FMjAwAAAAAAAAAAAAAAAAIOza283IPpYAAAAAAAAAAAAAAAABAAAABE1vdmUUVGhlIGxlc3NvbiB3YXMgbW92ZWQCLT4yMDA3AAAAAAEAAAAAAAAANIECfTlBGYIAAAAAAAAAAAAAAAABAAAAC1N1cGVydmlzaW9uAAtTdXBlcnZpc2lvbkUyMDAAAAAAAAAAAAEAAACejn06OujxtAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABtAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAQAAAAAAAAA3VW5mb3J0dW5hdGVseSwgZm9sbG93aW5nIHRlYWNoZXJzIHdpbGwgbm90IHRlYWNoIHRvZGF5OgEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAAAAAAAAAAAA0AAAAKAAAAAwAAAAoAAAA0AAAAHgAAADcAAADA8vz/fwAAAAoAAAAAAAAAfwAAAB4AAAAgTgAAAQAAAAlDYW5jZWxsZWQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAA//////////8AAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC//////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwvwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L//////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwv/////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC//////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwvwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L//////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////wAAAAAAAAAAAAAAAAAA8L8AAAAAAADwv/////8AAAAAAAAAAAAAAAAAAPC/AAAAAAAA8L8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////AAAAAAAAAAAAAAAAAADwvwAAAAAAAPC//////wAAAAAAAAAAAAAAAAAA8L8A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AQEAAAAAAAAAAAAAAAAAAAAIAAAABE5vdGUAAAAAAAAAAAAAAABkAAAAZAAAAP////8AAAAAAADwvwAAAAAAAQEAAAAAAAAAAAAAAAAAAAALAAAACUNsYXNzcm9vbQAAAAAAAAAAAQAAAGQAAABkAAAA/////wAAAAAAAPC/AAAAAAABAQAAAAAAAAAAAAAAAAAAAAwAAAAFR3JvdXAAAAAAAAAAAAEAAABkAAAAZAAAAP////8AAAAAAADwvwAAAAAAAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAEAAAACAAAAAAAAAP////8AAAAA/////wAAAAABAAAAAQAAAAAAAAAAAAAA/////wAAAAD/////AAAAAAAAAAAAAAAA/////wAAAAD/////AAAAAP////8AAAAAAAAAAAAAAAD/////AAAAAP////8AAAAA/////wAAAAABAAAAAQAAAAAAAAAAAAAA/////wAAAAD/////AAAAAAEAAAABAAAAAAAAAAAAAAD/////AAAAAP////8AAAAABgAAAAEAAAACAAAAAAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAD/////AAAAAP////8AAAAA/////wAAAAAADwAAAAAAAAAHAAAAKAAAAAEAAAADAAAAAQAAAAcAAADIAAAAAQAAAAMAAAACAAAABwAAAJYAAAABAAAAAwAAAAMAAAAHAAAAZAAAAAEAAAADAAAABAAAAAcAAABkAAAAAQAAAAMAAAAFAAAABwAAAGQAAAABAAAAAwAAAAgAAAABAAAAGQAAAAEAAAADAAAAAAAAAAEAAAAoAAAAAQAAAAMAAAABAAAAAQAAAGQAAAAAAAAAAwAAAAIAAAABAAAAZAAAAAEAAAADAAAAAwAAAAEAAABaAAAAAQAAAAMAAAAEAAAAAQAAAGQAAAABAAAAAwAAAAUAAAABAAAAZAAAAAAAAAADAAAABwAAAAEAAABkAAAAAQAAAAMAAAAGAAAAAQAAAGQAAAABAAAAAwAAAAgAAAAAAAAAAgAAAAEAAAABAAAAAwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAAAAAAAAAAAARNb3ZlAQAAAAAAAAAAAAAAAAAFAAAAAAAAAAEAADdVbmZvcnR1bmF0ZWx5LCBmb2xsb3dpbmcgdGVhY2hlcnMgd2lsbCBub3QgdGVhY2ggdG9kYXk6D0Fic2VudCBjbGFzc2VzOg1BYnNlbnQgcm9vbXM6AAAAAAAAAAABAAAAAQAAN1VuZm9ydHVuYXRlbHksIGZvbGxvd2luZyB0ZWFjaGVycyB3aWxsIG5vdCB0ZWFjaCB0b2RheToPQWJzZW50IGNsYXNzZXM6DUFic2VudCByb29tczoAAAAAAAAAAAYAAAABAAA3VW5mb3J0dW5hdGVseSwgZm9sbG93aW5nIHRlYWNoZXJzIHdpbGwgbm90IHRlYWNoIHRvZGF5Og9BYnNlbnQgY2xhc3NlczoNQWJzZW50IHJvb21zOgAAAAAAAAAAAgAAAAEAADdVbmZvcnR1bmF0ZWx5LCBmb2xsb3dpbmcgdGVhY2hlcnMgd2lsbCBub3QgdGVhY2ggdG9kYXk6D0Fic2VudCBjbGFzc2VzOg1BYnNlbnQgcm9vbXM6AAAAAAAAAAADAAAAAQAAN1VuZm9ydHVuYXRlbHksIGZvbGxvd2luZyB0ZWFjaGVycyB3aWxsIG5vdCB0ZWFjaCB0b2RheToPQWJzZW50IGNsYXNzZXM6DUFic2VudCByb29tczoAAAAAAAAAANCPxOMHSTh/AAAAAP////8=";
-function getTargetYear(){
-  const y = parseInt(localStorage.getItem(LS_YEAR) || String(DEFAULT_YEAR), 10);
-  return (y >= YEAR_MIN && y <= YEAR_MAX) ? y : DEFAULT_YEAR;
+function isoDate(d){ const p = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+function parseISO(s){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); if(!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3]); return (d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]) ? d : null; }
+function addDays(d, n){ const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function defaultStart(){ const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+function getReliefStart(){
+  const d = parseISO(localStorage.getItem(LS_START));
+  return d || defaultStart();
+}
+function getReliefEnd(){
+  const s = getReliefStart();
+  const d = parseISO(localStorage.getItem(LS_END));
+  if(d && d >= s && (d - s) <= (RELIEF_DAYS - 1) * 86400000) return d;
+  return addDays(s, RELIEF_DAYS - 1);
+}
+function fmtShort(d){ return d.toLocaleDateString("en-GB", {day: "numeric", month: "short", year: "numeric"}); }
+function reliefPeriodText(){ return fmtShort(getReliefStart()) + " – " + fmtShort(getReliefEnd()); }
+function validPeriod(s, e){ return !!(s && e && e >= s && (e - s) <= (RELIEF_DAYS - 1) * 86400000); }
+function setReliefDates(s, e){
+  if(!validPeriod(s, e)) return false;
+  localStorage.setItem(LS_START, isoDate(s));
+  localStorage.setItem(LS_END, isoDate(e));
+  updateGenNote();
+  return true;
 }
 function updateGenNote(){
   const el = $("genNote"); if(!el) return;
-  el.textContent = "Generate builds .rox + main.spl automatically using target year " + getTargetYear() + " and the built-in blank main.spl template — or upload seller-made files below instead.";
+  el.textContent = "Generate builds .rox + main.spl automatically for the relief period " + reliefPeriodText() + " (main.spl covers 365 days from the start date) using the built-in blank main.spl template — or upload seller-made files below instead.";
 }
-function setTargetYear(v){
-  if(!(v >= YEAR_MIN && v <= YEAR_MAX)) return false;
-  localStorage.setItem(LS_YEAR, String(v));
-  updateGenNote();
-  return true;
+function periodOf(s){
+  if(!s.startDate) return "";
+  const a = parseISO(s.startDate), b = parseISO(s.endDate || s.startDate);
+  if(!a || !b) return "";
+  return "Relief: " + fmtShort(a) + " – " + fmtShort(b);
 }
 function bytesToB64(bytes){
   let s = ""; const CH = 8192;
@@ -446,13 +469,18 @@ function getTemplateBytes(){
   const custom = localStorage.getItem(LS_TPL);
   return b64ToBytes(custom || MAIN_SPL_TEMPLATE_B64);
 }
-function buildMainSpl(year){
+/* v4.2: tarikh mula relief ditulis ke kepala main.spl — hari @20,
+   bulan @24, tahun @28 (disahkan dari fail seller + templat:
+   templat 1/1/1993, seller 1/12/2026). */
+function buildMainSpl(startDate){
   const bytes = getTemplateBytes();
   if(bytes.length < 32) throw new Error("Template main.spl is too short.");
   const dv = new DataView(bytes.buffer);
   if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("Template is not a valid blank main.spl (header mismatch).");
-  dv.setInt32(28, year, true);
-  if(dv.getInt32(28, true) !== year) throw new Error("Could not write the year into main.spl.");
+  dv.setInt32(20, startDate.getDate(), true);
+  dv.setInt32(24, startDate.getMonth() + 1, true);
+  dv.setInt32(28, startDate.getFullYear(), true);
+  if(dv.getInt32(20, true) !== startDate.getDate() || dv.getInt32(24, true) !== startDate.getMonth() + 1 || dv.getInt32(28, true) !== startDate.getFullYear()) throw new Error("Could not write the start date into main.spl.");
   return new File([bytes], "main.spl", {type: "application/octet-stream"});
 }
 function buildRox(rozFile){
@@ -460,14 +488,15 @@ function buildRox(rozFile){
   return new File([rozFile], name, {type: rozFile.type || "application/octet-stream"});
 }
 async function generateForSubmission(id){
-  const year = getTargetYear();
+  const start = getReliefStart();
+  const end = getReliefEnd();
   let sub = window.__subs[id];
   if(!sub){
     try { indexSubs(await listAll()); sub = window.__subs[id]; } catch(e){ /* abaikan, semak di bawah */ }
   }
   if(!sub){ toast("Submission not found."); return; }
   try {
-    toast("Generating .rox + main.spl (" + year + ") for " + sub.code + "…");
+    toast("Generating .rox + main.spl (" + reliefPeriodText() + ") for " + sub.code + "…");
     let rozFile = sub.files && sub.files.roz;
     if(isLive()){
       const d = await api("getRoz", {id: id, pin: sessionStorage.getItem("ste_pin") || ""});
@@ -476,10 +505,12 @@ async function generateForSubmission(id){
     }
     if(!rozFile) throw new Error("The .roz file for this submission is not available.");
     const rox = buildRox(rozFile);
-    const spl = buildMainSpl(year);
+    const spl = buildMainSpl(start);
+    sub.startDate = isoDate(start); sub.endDate = isoDate(end);
     if(isLive()){
       const up = await api("uploadAdmin", {id: id, pin: sessionStorage.getItem("ste_pin") || "",
-        splName: "main.spl", splBase64: await fileToBase64(spl), roxName: rox.name, roxBase64: await fileToBase64(rox)});
+        splName: "main.spl", splBase64: await fileToBase64(spl), roxName: rox.name, roxBase64: await fileToBase64(rox),
+        startDate: isoDate(start), endDate: isoDate(end)});
       sub.status = "ready"; sub.readyAt = Date.now(); sub.roxName = rox.name;
       sub.splUrl = up.splUrl || ""; sub.roxUrl = up.roxUrl || "";
     } else {
@@ -487,20 +518,20 @@ async function generateForSubmission(id){
       dropBlobUrls(id);
       await dbPut(sub);
     }
-    toast("Ready: " + rox.name + " + main.spl (" + year + ") for " + sub.code + ".");
+    toast("Ready: " + rox.name + " + main.spl (" + reliefPeriodText() + ") for " + sub.code + ".");
     renderAdmin(); renderHome();
   } catch(e){ toast("Generate failed: " + (e.message || e)); }
 }
-function saveYear(){
-  const v = parseInt($("setYear").value.trim(), 10);
-  if(!setTargetYear(v)){ $("yearMsg").innerHTML = '<div class="notice err">Enter a year between ' + YEAR_MIN + ' and ' + YEAR_MAX + '.</div>'; return; }
-  $("yearMsg").innerHTML = '<div class="notice live">✓ Target year saved: <b>' + v + '</b>. New generated files will use this year.</div>';
+function saveDates(){
+  const s = parseISO($("setStart").value), e = parseISO($("setEnd").value);
+  if(!s || !e){ $("dateMsg").innerHTML = '<div class="notice err">Enter both a start date and an end date.</div>'; return; }
+  if(!setReliefDates(s, e)){ $("dateMsg").innerHTML = '<div class="notice err">End date must be on or after the start date and within 365 days of it (main.spl covers one school year).</div>'; return; }
+  $("dateMsg").innerHTML = '<div class="notice live">✓ Relief period saved: <b>' + esc(reliefPeriodText()) + '</b>. New generated files will use these dates.</div>';
 }
-/* v4.1: kembalikan Tahun Lanjutan ke tahun semasa (dikesan automatik
-   dari tarikh peranti) dan simpan — membatalkan override admin. */
-function useCurrentYear(){
-  const y = new Date().getFullYear();
-  if(setTargetYear(y)){ $("setYear").value = String(y); $("yearMsg").innerHTML = '<div class="notice live">✓ Target year reset to the current year: <b>' + y + '</b>.</div>'; }
+/* v4.2: kembalikan tarikh mula ke hari ini dan tarikh akhir ke mula + 364 hari. */
+function resetDatesToday(){
+  const s = defaultStart(), e = addDays(s, RELIEF_DAYS - 1);
+  if(setReliefDates(s, e)){ $("setStart").value = isoDate(s); $("setEnd").value = isoDate(e); $("dateMsg").innerHTML = '<div class="notice live">✓ Relief period reset to today: <b>' + esc(reliefPeriodText()) + '</b>.</div>'; }
 }
 
 /* ---------- data ---------- */
@@ -536,7 +567,7 @@ function subCard(s, isAdmin){
     acts += '<button type="button" class="btn btn-ghost btn-sm" style="color:var(--red)" data-action="delete" data-id="' + esc(s.id) + '">Delete</button>';
   }
   return '<div class="sub-item"><div class="row1"><span class="code">' + esc(s.code) + '</span><span class="muted">• ' + esc(s.shortName) + '</span>' + statusBadge(s) + '</div>'
-    + '<div class="meta">Submitted: ' + fmtDate(s.createdAt) + (s.readyAt ? ' • Ready: ' + fmtDate(s.readyAt) : '') + ' • ID: ' + esc(s.id) + '</div>'
+    + '<div class="meta">Submitted: ' + fmtDate(s.createdAt) + (s.readyAt ? ' • Ready: ' + fmtDate(s.readyAt) : '') + (periodOf(s) ? ' • ' + esc(periodOf(s)) : '') + ' • ID: ' + esc(s.id) + '</div>'
     + '<div class="acts">' + acts + '</div>'
     + (isAdmin ? '<div id="up-' + s.id + '" style="margin-top:12px"></div>' : '')
     + '</div>';
@@ -761,19 +792,34 @@ $("modalOk").addEventListener("click", async () => {
 $("modalBg").addEventListener("click", e => { if(e.target === $("modalBg")) closeModal(); });
 
 /* ---------- init ---------- */
-$("setYear").value = getTargetYear();
+$("setStart").value = isoDate(getReliefStart());
+$("setEnd").value = isoDate(getReliefEnd());
 updateGenNote();
 if(localStorage.getItem(LS_TPL)) $("tplStatus").textContent = "Custom template saved (uploaded by admin).";
-/* PENTING: handler 'change' tahun HANYA simpan tahun + kemas kini
+/* PENTING: handler 'change' tarikh HANYA simpan tarikh + kemas kini
    nota penjana — ia TIDAK PERNAH membina semula senarai admin
    (renderAdmin). Membina semula senarai dari sini memusnahkan
    nod butang Generate sebelum klik sempat dihantar — itulah
    punca ketikan Generate "ditelan" dalam v2/v3. */
-$("setYear").addEventListener("change", () => {
-  const v = parseInt($("setYear").value.trim(), 10);
-  if(v >= YEAR_MIN && v <= YEAR_MAX){ localStorage.setItem(LS_YEAR, String(v)); updateGenNote(); }
-  else { $("setYear").value = getTargetYear(); }
-});
+function onReliefDateChange(){
+  /* Ubah satu tarikh boleh buat pasangan jadi tidak sah buat
+     sementara (cth mula dialih ke selepas akhir lama) — jadi
+     jangan undur medan yang ditaip. Sebaliknya selaraskan
+     pasangan: akhir yang terlalu awal ikut tempoh lama, akhir
+     yang terlalu jauh dihadkan ke mula + 364 hari. Tempoh
+     sentiasa sah, dan medan tidak pernah "melantun" balik. */
+  const storedS = getReliefStart(), storedE = getReliefEnd();
+  const oldSpanDays = Math.max(0, Math.min(RELIEF_DAYS - 1, Math.round((storedE - storedS) / 86400000)));
+  let s = parseISO($("setStart").value) || storedS;
+  let e = parseISO($("setEnd").value) || storedE;
+  if(e < s) e = addDays(s, oldSpanDays);
+  if((e - s) > (RELIEF_DAYS - 1) * 86400000) e = addDays(s, RELIEF_DAYS - 1);
+  setReliefDates(s, e);
+  $("setStart").value = isoDate(s);
+  $("setEnd").value = isoDate(e);
+}
+$("setStart").addEventListener("change", onReliefDateChange);
+$("setEnd").addEventListener("change", onReliefDateChange);
 $("inTpl").addEventListener("change", async () => {
   const f = $("inTpl").files[0]; if(!f) return;
   if(!/\.spl$/i.test(f.name)){ toast("Only .spl files are accepted as template."); $("inTpl").value = ""; return; }
