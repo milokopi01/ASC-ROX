@@ -1,20 +1,29 @@
 /**
- * School Timetable Extension & File Delivery — Backend (Code.gs) v1
+ * School Timetable Extension & File Delivery — Backend (Code.gs) v4
  * PERCUMA — tiada bayaran / tiada resit.
- *
+ */
+const SPREADSHEET_ID = '1ZWsxN0kXIyEemx2nYk0W8XXg1iI14Ma_5ewPqn31kO8';
+const DRIVE_FOLDER_ID = '1ti9s1EuV9GOALTS1VcVmoGS7bno96INT';
+/**
  * CARA DEPLOY (sekali sahaja):
- *  1. Buat Google Sheet baharu. Dalam Sheet: Extensions > Apps Script.
- *  2. Padam kod lama, tampal fail Code.gs ini sepenuhnya. Simpan.
- *  3. Deploy > New deployment > jenis Web app. Execute as: Me.
+ *  1. Buka https://script.google.com > New project (atau dalam
+ *     Sheet di atas: Extensions > Apps Script). Padam kod lama,
+ *     tampal fail Code.gs ini sepenuhnya. Simpan.
+ *     Sheet dan folder Drive SUDAH ditetapkan pada BARIS 5–6 di
+ *     atas (Sheet ID + folder Drive "ASC-ROX") — tidak perlu
+ *     buat Sheet baharu.
+ *  2. Deploy > New deployment > jenis Web app. Execute as: Me.
  *     Who has access: Anyone (atau Anyone with Google account).
- *  4. Salin URL Web App (/exec) dan tampal pada BARIS 5 index.html
+ *  3. Salin URL Web App (/exec) dan tampal pada BARIS 5 index.html
  *     (ganti "" dalam WEB_APP_URL = "").
- *  5. Muat naik index.html + manifest.json + sw.js ke GitHub Pages seperti biasa.
+ *  4. Muat naik index.html + manifest.json + sw.js ke GitHub Pages seperti biasa.
  *
  * PIN admin lalai: 202020 (tukar dalam app: Admin > Settings).
  * PIN disimpan dalam Script Properties (ADMIN_PIN).
- * Fail disimpan dalam folder Drive "Extension Jadual Sekolah" dan
- * dibuka sebagai "Anyone with the link" supaya guru boleh muat turun.
+ * Fail disimpan dalam folder Drive "ASC-ROX" (ID pada BARIS 6)
+ * dan dibuka sebagai "Anyone with the link" supaya guru boleh
+ * muat turun. Fail main.spl kosong juga sudah ada dalam folder
+ * itu sebagai sandaran.
  */
 
 const SHEET_NAME = 'SUBMISSIONS';
@@ -22,7 +31,7 @@ const FOLDER_NAME = 'Extension Jadual Sekolah';
 const HEADERS = ['ID', 'Kod Sekolah', 'Nama Pendek', 'Fail ROZ', 'Roz URL', 'Tarikh Hantar', 'Status', 'SPL URL', 'ROX URL', 'Nama ROX', 'Tarikh Siap'];
 
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
@@ -33,6 +42,7 @@ function getSheet_() {
 }
 
 function getFolder_() {
+  if (DRIVE_FOLDER_ID) return DriveApp.getFolderById(DRIVE_FOLDER_ID);
   const it = DriveApp.getFoldersByName(FOLDER_NAME);
   if (it.hasNext()) return it.next();
   return DriveApp.createFolder(FOLDER_NAME);
@@ -67,7 +77,7 @@ function rowToSub_(r) {
 }
 
 function doGet(e) {
-  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v1' });
+  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v4' });
 }
 
 function doPost(e) {

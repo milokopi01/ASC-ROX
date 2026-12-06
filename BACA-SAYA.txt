@@ -119,8 +119,12 @@ nama yang sama tepat — jangan tukar nama fail itu.
 --------------------------------------------------------------------
 A. Backend (sekali sahaja — jika belum deploy, atau deploy
    semula sebagai New version jika sudah deploy Code.gs v1):
-   1. Buat Google Sheet baharu.
-   2. Extensions > Apps Script > padam kod lama > tampal Code.gs ini.
+   1. Sheet dan folder Drive SUDAH ditetapkan dalam Code.gs
+      BARIS 5–6 (Sheet ID + folder Drive "ASC-ROX") — tidak
+      perlu buat Sheet baharu.
+   2. Buka https://script.google.com > New project (atau dalam
+      Sheet itu: Extensions > Apps Script) > padam kod lama >
+      tampal Code.gs ini.
    3. Deploy > New deployment > Web app. Execute as: Me.
       Who has access: Anyone.
    4. Salin URL Web App (/exec).
