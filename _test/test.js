@@ -1,8 +1,10 @@
-/* Ujian index.html — School Timetable Extension v4.7 (GitHub Pages)
+/* Ujian index.html — School Timetable Extension v4.9 (GitHub Pages)
    Aliran: hantar .roz SEBENAR -> My Submissions (Menunggu) -> Admin PIN 202020 ->
    set tarikh mula 1 Dis 2028 -> tekan Generate TERUS (tiada ketikan lain) -> Sedia ->
    pautan <a> muat turun hidup -> refresh (JSDOM baharu, IndexedDB sama) ->
-   kekal Sedia. Storan: IndexedDB (fake-indexeddb, dikongsi antara dua JSDOM).
+   kekal Sedia. v4.9: Generate BINA main.spl PENUH dari .roz dahulu (penjana .roz->.spl,
+   Mod A/B); laluan templat hanya sandaran bila penjana gagal. Storan: IndexedDB
+   (fake-indexeddb, dikongsi antara dua JSDOM).
    Jalankan: node _test/test.js */
 const fs = require("fs");
 const path = require("path");
@@ -13,8 +15,12 @@ const FDBFactory = require("/home/hatch/workspace/dt-test-node/node_modules/fake
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const ROZ_PATH = "/home/hatch/workspace/extension-sk-selama-2027/SK_SELAMA_2026_ASAL.roz";
+const JUN_ROZ_PATH = "/home/hatch/workspace/user/files/SK_SELAMA_JUN_MASUK_7.40_rehat_20_kosong.roz";
+const WORKING_SPL_PATH = "/home/hatch/workspace/user/files/main-d0ecc4ad.spl";
 const SELLER_SPL_PATH = "/home/hatch/workspace/extension-sk-selama-2099/main-2026-ASAL.spl";
 const rozBuf = fs.readFileSync(ROZ_PATH);
+const junRozBuf = fs.readFileSync(JUN_ROZ_PATH);
+const workingSplBuf = fs.readFileSync(WORKING_SPL_PATH);
 const ROZ_SHA = crypto.createHash("sha256").update(rozBuf).digest("hex");
 const EXPECTED_TPL_SHA = "e78a0c03934c0a9fdf946cc1c3a5dc0f00400427a5456c6479a78b306a02325d";
 const STORED_ROX_NAME = "1796574773_SK SELAMA 2026.rox";
@@ -197,23 +203,24 @@ function makeDom() {
   await sleep(200);
   check("admin tunjuk Ready to download", txt(document, "#adminList").includes("Ready to download"));
 
-  console.log("== 6. Fail terjana — bait tepat ==");
+  console.log("== 6. Fail terjana — bait tepat (v4.9: penjana bina main.spl PENUH dari .roz) ==");
   const rows2 = await window.dbAll();
   const sub = rows2[0];
   const splBuf = sub && sub.files.spl ? Buffer.from(await sub.files.spl.arrayBuffer()) : null;
-  check("main.spl: saiz 16781 (templat kosong — pustaka kosong)", splBuf && splBuf.length === 16781);
-  check("main.spl: int32@8 == 289 (templat kosong)", splBuf && splBuf.readInt32LE(8) === 289);
-  check("main.spl: TIADA data sekolah (neutral)", splBuf && !splBuf.includes(Buffer.from("SK SELAMA")));
+  check("main.spl: saiz 44293 (penjana Mod A: 44304 - 11 aksara nama .rox)", splBuf && splBuf.length === 44293);
+  check("main.spl: int32@8 == 6 (penjana)", splBuf && splBuf.readInt32LE(8) === 6);
+  check("main.spl: ADA data sekolah (nama guru SITI NOR — fail penuh, bukan kosong)", splBuf && splBuf.includes(Buffer.from("SITI NOR")));
   check("main.spl: int32@20 == 1 (hari mula)", splBuf && splBuf.readInt32LE(20) === 1);
   check("main.spl: int32@24 == 12 (bulan mula)", splBuf && splBuf.readInt32LE(24) === 12);
   check("main.spl: int32@28 == 2028 (tahun mula)", splBuf && splBuf.readInt32LE(28) === 2028);
   check("main.spl: kepala 149/365 kekal", splBuf && splBuf.readInt32LE(0) === 149 && splBuf.readInt32LE(4) === 365);
-  check("main.spl: hanya bait 24, 28 berubah dari templat (1/1/1993 -> 1/12/2028)", splBuf && (() => { const d = []; for (let i = 0; i < tplBuf.length; i++) if (tplBuf[i] !== splBuf[i]) d.push(i); return d.length === 2 && d[0] === 24 && d[1] === 28; })());
+  check("main.spl: sama dengan keluaran penjana (Mod A, 1/12/2028)", splBuf && (() => { const g = window.buildSplFromRoz(new window.Uint8Array(rozBuf), "SK_SELAMA_2026.roz", 1, 12, 2028, window.getSellerRef()); return Buffer.from(g.splBytes).equals(splBuf); })());
   check("permohonan simpan tarikh mula/akhir", sub && sub.startDate === "2028-12-01" && sub.endDate === "2029-11-30");
   const roxBuf = sub && sub.files.rox ? Buffer.from(await sub.files.rox.arrayBuffer()) : null;
   check(".rox: nama ikut fail .roz (tiada templat pustaka)", sub && sub.files.rox && sub.files.rox.name === "SK_SELAMA_2026.rox");
-  check("permohonan ditanda amaran templat (tiada templat penuh sekolah ini)", sub && sub.templateWarning === true);
-  check("kad permohonan tunjuk amaran 'templat kosong'", txt(document, "#adminList").includes("templat kosong"));
+  check("permohonan TIADA amaran templat (penjana berjaya bina fail penuh)", sub && sub.templateWarning === false);
+  check("kad permohonan TIADA amaran 'templat kosong'", !txt(document, "#adminList").includes("templat kosong"));
+  check("toast sebut 'dibina dari .roz'", txt(document, "#toast").includes("dibina dari .roz"));
   check(".rox: label tahun #1167 jadi 2028 (v4.5)", sub && sub.files.rox && (await window.roxYearLabel(sub.files.rox)) === "2028");
   check(".rox: hanya 1 bait berubah dari .roz asal (digit akhir label tahun)", roxBuf && (() => { const d = byteDiff(roxBuf, rozBuf); return d && d.length === 1 && d[0] === 355474; })());
   check(".rox: 4 bait itu eja '2028'", roxBuf && roxBuf.slice(355471, 355475).toString() === "2028");
@@ -270,7 +277,7 @@ function makeDom() {
   check("selepas refresh: main.spl masih 1/12/2028", splBuf2 && splBuf2.readInt32LE(20) === 1 && splBuf2.readInt32LE(24) === 12 && splBuf2.readInt32LE(28) === 2028);
   const roxBuf2 = rows3[0] && rows3[0].files.rox ? Buffer.from(await rows3[0].files.rox.arrayBuffer()) : null;
   check("selepas refresh: .rox label masih 2028", roxBuf2 && roxBuf2.slice(355471, 355475).toString() === "2028");
-  check("selepas refresh: amaran templat kekal", rows3[0] && rows3[0].templateWarning === true);
+  check("selepas refresh: TIADA amaran templat (penjana berjaya)", rows3[0] && rows3[0].templateWarning === false);
   dom2.window.go("my");
   dom2.document.getElementById("myCode").value = "KBA1008";
   await dom2.window.loadMine();
@@ -463,11 +470,11 @@ function makeDom() {
   const rowsG = await dom4.window.dbAll();
   const sub4b = rowsG.find(s => s.id === sub4.id);
   const spl4 = sub4b && sub4b.files.spl ? Buffer.from(await sub4b.files.spl.arrayBuffer()) : null;
-  check("Generate (pustaka): main.spl 44304 bait (fail penuh, bukan templat kosong)", spl4 && spl4.length === 44304);
-  check("Generate (pustaka): masih ada data jadual (SK SELAMA)", spl4 && spl4.includes(Buffer.from("SK SELAMA")));
-  check("Generate (pustaka): int32@8 == 34 (templat pustaka seller, bukan terbina dalam)", spl4 && spl4.readInt32LE(8) === 34);
+  check("Generate (v4.9 — penjana dahulu, bukan templat): main.spl 44293 bait (fail penuh dibina dari .roz)", spl4 && spl4.length === 44293);
+  check("Generate (pustaka): masih ada data jadual (nama guru SITI NOR)", spl4 && spl4.includes(Buffer.from("SITI NOR")));
+  check("Generate (v4.9): int32@8 == 6 (penjana, bukan 34 templat pustaka)", spl4 && spl4.readInt32LE(8) === 6);
   check("Generate (pustaka): int32@20==1, @24==12, @28==2028", spl4 && spl4.readInt32LE(20) === 1 && spl4.readInt32LE(24) === 12 && spl4.readInt32LE(28) === 2028);
-  check("Generate (pustaka): .rox guna nama tersimpan templat", sub4b && sub4b.files.rox && sub4b.files.rox.name === STORED_ROX_NAME);
+  check("Generate (v4.9): .rox guna nama terbit dari .roz", sub4b && sub4b.files.rox && sub4b.files.rox.name === "SK_SELAMA_2026.rox");
   check("Generate (pustaka): tiada amaran templat", sub4b && sub4b.templateWarning === false);
   const card4 = dom4.document.querySelector('#adminList [data-action="generate"][data-id="' + sub4.id + '"]').closest(".sub-item");
   check("Generate (pustaka): kad permohonan ini tiada amaran 'templat kosong'", card4 && !card4.textContent.includes("templat kosong"));
@@ -578,7 +585,7 @@ function makeDom() {
   await dom5.window.renderAdmin();
   await sleep(200);
   const rows5c = await dom5.window.dbAll();
-  const sub5c = rows5c.find(s => s.code === "KBA1008");
+  const sub5c = rows5c.find(s => s.rozName === "1796574773_SK SELAMA 2026.roz" && s.status === "wait");
   const gen5c = dom5.document.querySelector('#adminList [data-action="generate"][data-id="' + sub5c.id + '"]');
   gen5c.dispatchEvent(new dom5.window.MouseEvent("click", { bubbles: true, cancelable: true }));
   let ready5c = false;
@@ -592,8 +599,8 @@ function makeDom() {
   const rows5d = await dom5.window.dbAll();
   const sub5d = rows5d.find(s => s.id === sub5c.id);
   const spl5d = sub5d && sub5d.files.spl ? Buffer.from(await sub5d.files.spl.arrayBuffer()) : null;
-  check("Generate nama dinormalkan: main.spl 44304 (fail penuh pustaka)", spl5d && spl5d.length === 44304);
-  check("Generate nama dinormalkan: .rox guna nama tersimpan templat", sub5d && sub5d.files.rox && sub5d.files.rox.name === STORED_ROX_NAME);
+  check("Generate nama dinormalkan (v4.9 — penjana): main.spl 44315 (44304 + 11 aksara nama .roz)", spl5d && spl5d.length === 44315);
+  check("Generate nama dinormalkan: .rox guna nama terbit dari .roz", sub5d && sub5d.files.rox && sub5d.files.rox.name === STORED_ROX_NAME);
   check("Generate nama dinormalkan: tiada amaran templat", sub5d && sub5d.templateWarning === false);
   await dom5.window.tplDelete(tpl15.key);
   // Migrasi templat lama (localStorage ste_tpl) -> pustaka.
@@ -609,6 +616,113 @@ function makeDom() {
   check("migrasi: pustaka ada 1 templat", (await dom6.window.tplAll()).length === 1);
   check("tiada ralat jsdom dalam sesi dom5", dom5.errors.length === 0);
   check("tiada ralat jsdom dalam sesi dom6", dom6.errors.length === 0);
+
+  console.log("== 16. v4.8: Daftar templat -> permohonan sedia ada dikemas kini automatik (v4.9: hanya yang ada amaran) ==");
+  const dom7 = makeDom();
+  await sleep(400);
+  const existing7 = await dom7.window.tplAll();
+  for (const t of existing7) await dom7.window.tplDelete(t.key);
+  check("pustaka dikosongkan dahulu (DB dikongsi antara sesi)", (await dom7.window.tplAll()).length === 0);
+  dom7.window.go("submit");
+  dom7.document.getElementById("fCode").value = "KBA1008";
+  dom7.document.getElementById("fShort").value = "SKS";
+  // .roz PALSU (kandungan bukan .roz sebenar) tetapi NAMANYA sepadan SK SELAMA —
+  // penjana gagal -> laluan templat kosong + amaran (inilah kes yang kemas kini automatik kena baiki).
+  const roz7 = new dom7.window.File(["ROZ-LAIN"], "SK_SELAMA_2026.roz", { type: "application/octet-stream" });
+  dom7.window.setRoz(roz7);
+  await dom7.window.submitRequest();
+  await sleep(200);
+  dom7.window.go("admin");
+  dom7.document.getElementById("adminPin").value = "202020";
+  dom7.window.adminLogin();
+  await sleep(200);
+  await dom7.window.renderAdmin();
+  await sleep(200);
+  const rows7 = await dom7.window.dbAll();
+  const sub7 = rows7.filter(s => s.code === "KBA1008" && s.status === "wait" && s.rozName === "SK_SELAMA_2026.roz").sort((a, b) => b.createdAt - a.createdAt)[0];
+  check("permohonan baharu (dom7) disimpan (Menunggu)", !!sub7);
+  const gen7 = dom7.document.querySelector('#adminList [data-action="generate"][data-id="' + sub7.id + '"]');
+  gen7.dispatchEvent(new dom7.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+  let ready7 = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(50);
+    const rows = await dom7.window.dbAll();
+    const s = rows.find(r => r.id === sub7.id);
+    if (s && s.status === "ready") { ready7 = true; break; }
+  }
+  check("sebelum daftar templat: status jadi Sedia", ready7);
+  const rows7a = await dom7.window.dbAll();
+  const sub7a = rows7a.find(s => s.id === sub7.id);
+  check("sebelum daftar templat: amaran ditanda (penjana gagal, main.spl kosong)", sub7a && sub7a.templateWarning === true);
+  const spl7a = sub7a && sub7a.files.spl ? Buffer.from(await sub7a.files.spl.arrayBuffer()) : null;
+  check("sebelum daftar templat: main.spl 16781 (kosong, laluan sandaran)", spl7a && spl7a.length === 16781);
+  // Daftar templat melalui input #inTpl (laluan UI sebenar).
+  const inTpl7 = dom7.document.getElementById("inTpl");
+  const tplFile7 = new dom7.window.File([sellerSpl], "main.spl", { type: "application/octet-stream" });
+  Object.defineProperty(inTpl7, "files", { value: [tplFile7], configurable: true });
+  inTpl7.dispatchEvent(new dom7.window.Event("change", { bubbles: true }));
+  let refreshed7 = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(100);
+    const rows = await dom7.window.dbAll();
+    const s = rows.find(r => r.id === sub7.id);
+    if (s && s.status === "ready" && s.templateWarning === false) { refreshed7 = true; break; }
+  }
+  check("selepas daftar templat: permohonan dikemas kini automatik (amaran hilang)", refreshed7);
+  const rows7b = await dom7.window.dbAll();
+  const sub7b = rows7b.find(s => s.id === sub7.id);
+  const spl7b = sub7b && sub7b.files.spl ? Buffer.from(await sub7b.files.spl.arrayBuffer()) : null;
+  check("selepas daftar: main.spl 44304 (fail penuh templat pustaka — penjana masih gagal atas .roz palsu)", spl7b && spl7b.length === 44304);
+  check("selepas daftar: main.spl tarikh hari ini (mula relief semasa)", spl7b && spl7b.readInt32LE(20) === today.getDate() && spl7b.readInt32LE(24) === today.getMonth() + 1 && spl7b.readInt32LE(28) === today.getFullYear());
+  check("selepas daftar: .rox nama tersimpan templat", sub7b && sub7b.files.rox && sub7b.files.rox.name === STORED_ROX_NAME);
+  const zip7b = sub7b && sub7b.files.zip ? Buffer.from(await sub7b.files.zip.arrayBuffer()) : null;
+  const zp7 = zip7b ? parseZip(zip7b) : null;
+  check("selepas daftar: ZIP dibina semula (main.spl penuh + .rox terkini)", !!zp7 && zp7.count === 2 && zp7.entries[0].data.length === 44304 && zp7.entries[1].name === STORED_ROX_NAME);
+  check("selepas daftar: ZIP .rox salinan bait .roz palsu (tiada label #1167 — dijangka)", !!zp7 && zp7.entries[1].data.toString() === "ROZ-LAIN");
+  check("toast kemas kini automatik dipaparkan", txt(dom7.document, "#toast").includes("dikemas kini automatik"));
+  check("tiada ralat jsdom dalam sesi dom7", dom7.errors.length === 0);
+
+  console.log("== 17. v4.9: Penjana .roz -> main.spl (parseRoz + buildSplFromRoz) ==");
+  const ref = window.getSellerRef();
+  check("getSellerRef: rujukan seller lengkap", ref && ref.sellerHdr.length === 36 && ref.pre.length === 224 && ref.tail.length === 17809 && ref.blankTail.length === 15020);
+  const p26 = window.parseRoz(new window.Uint8Array(rozBuf));
+  check("parseRoz 2026: sekolah SK SELAMA (K)", p26.school === "SEKOLAH KEBANGSAAN SELAMA (K)");
+  check("parseRoz 2026: tahun 2026", p26.yearLabel === "2026");
+  check("parseRoz 2026: 18 guru", p26.teachers.length === 18);
+  check("parseRoz 2026: 25 subjek", p26.subjects.length === 25);
+  check("parseRoz 2026: 17 kelas", p26.classes.length === 17);
+  check("parseRoz 2026: 11 bilik", p26.rooms.length === 11);
+  check("parseRoz 2026: guru pertama NAIM? (bukan — senarai seller)", p26.teachers[0].name === "SITI NOR 'IZZAH BINTI ZAKARIAH");
+  const g26 = window.buildSplFromRoz(new window.Uint8Array(rozBuf), "SK SELAMA 2026.roz", 1, 12, 2026, ref);
+  check("buildSpl 2026: Mod A (set guru seller tepat)", g26.info.mode === "A");
+  check("buildSpl 2026: saiz 44293", g26.splBytes.length === 44293);
+  check("buildSpl 2026: nama .rox ikut .roz", g26.roxName === "SK SELAMA 2026.rox");
+  check("buildSpl 2026: tarikh 1/12/2026", new DataView(g26.splBytes.buffer).getInt32(28, true) === 2026);
+  check("buildSpl 2026: SAMA BAIK dengan fail berfungsi d0ecc4ad (kecuali nama .rox 11 bait)", (() => {
+    const a = Buffer.from(g26.splBytes), b = workingSplBuf;
+    if (a.length !== b.length - 11) return false;
+    // Nama .rox: bait panjang @2712 + nama @2713. Salin nama seller (29 aksara) ke atas nama janaan (18 aksara) — selebihnya mesti sama.
+    const patched = Buffer.concat([a.subarray(0, 2712), Buffer.from([29]), Buffer.from("1796574773_SK SELAMA 2026.rox"), a.subarray(2713 + 18)]);
+    return patched.equals(b);
+  })());
+  const pJun = window.parseRoz(new window.Uint8Array(junRozBuf));
+  check("parseRoz Jun: sekolah sama (SK SELAMA (K))", pJun.school === "SEKOLAH KEBANGSAAN SELAMA (K)");
+  check("parseRoz Jun: tahun label 2025", pJun.yearLabel === "2025");
+  check("parseRoz Jun: 25 subjek", pJun.subjects.length === 25);
+  check("parseRoz Jun: 17 kelas", pJun.classes.length === 17);
+  check("parseRoz Jun: 11 bilik", pJun.rooms.length === 11);
+  check("parseRoz Jun: 0 guru (penanda GURU; tiada — diketahui, bukan ralat)", pJun.teachers.length === 0);
+  check("parseRoz Jun: kelas PPKI 6 EXORA (bukan 5)", pJun.classes.some(c => c.name === "PPKI 6 EXORA"));
+  const gJun = window.buildSplFromRoz(new window.Uint8Array(junRozBuf), "SK SELAMA JUN MASUK 7.40 rehat 20 kosong.roz", 7, 12, 2026, ref);
+  check("buildSpl Jun: Mod B (set guru tidak sama seller)", gJun.info.mode === "B");
+  check("buildSpl Jun: saiz 16889", gJun.splBytes.length === 16889);
+  check("buildSpl Jun: tarikh 7/12/2026", new DataView(gJun.splBytes.buffer).getInt32(20, true) === 7 && new DataView(gJun.splBytes.buffer).getInt32(28, true) === 2026);
+  check("buildSpl Jun: nama .rox ikut .roz", gJun.roxName === "SK SELAMA JUN MASUK 7.40 rehat 20 kosong.rox");
+  check("buildSpl Jun: ADA data subjek/kelas/bilik (bukan templat kosong)", Buffer.from(gJun.splBytes).includes(Buffer.from("GALAKAN MEMBACA")) && Buffer.from(gJun.splBytes).includes(Buffer.from("PPKI 6 EXORA")));
+  const pPalsu = window.parseRoz(new window.Uint8Array([82, 79, 90, 45, 76, 65, 73, 78]));
+  check("parseRoz palsu: 0 guru/subjek/kelas/bilik", pPalsu.teachers.length === 0 && pPalsu.subjects.length === 0 && pPalsu.classes.length === 0 && pPalsu.rooms.length === 0);
+  check("buildSpl palsu: lempar ralat (laluan sandaran templat ambil alih)", (() => { try { window.buildSplFromRoz(new window.Uint8Array([82, 79, 90, 45, 76, 65, 73, 78]), "X.roz", 7, 12, 2026, ref); return false; } catch (e) { return true; } })());
+  check("tiada ralat jsdom dalam sesi dom1 (penjana)", errors.length === 0);
 
   console.log(`\nRINGKASAN: ${pass} lulus, ${fail} gagal`);
   process.exit(fail || errors.length || dom2.errors.length || dom3.errors.length || dom4.errors.length ? 1 : 0);

@@ -1,5 +1,5 @@
-/* School Timetable Extension & File Delivery — Service Worker v4.7 */
-const CACHE = "ste-v4-7";
+/* School Timetable Extension & File Delivery — Service Worker v4.9 */
+const CACHE = "ste-v4-9";
 const FILES = ["./", "./index.html", "./manifest.json"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).catch(() => {}));

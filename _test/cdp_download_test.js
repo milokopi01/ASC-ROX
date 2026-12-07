@@ -1,4 +1,4 @@
-/* Ujian muat turun SEBENAR (Chromium headless + CDP) — v4.7 GitHub Pages.
+/* Ujian muat turun SEBENAR (Chromium headless + CDP) — v4.8 GitHub Pages.
    Hidangkan pakej melalui HTTP tempatan, pandu Chromium sebenar:
    hantar .roz sebenar -> Admin PIN 202020 -> tarikh mula 1 Dis 2028 ->
    Generate -> klik pautan <a> muat turun -> semak fail BETUL-BETUL sampai
@@ -16,6 +16,7 @@ const PKG = path.join(__dirname, "..");
 const DL_DIR = "/tmp/ste-v4-downloads";
 const PROFILE = "/tmp/ste-v4-profile";
 const ROZ = "/home/hatch/workspace/extension-sk-selama-2027/SK_SELAMA_2026_ASAL.roz";
+const SELLER_SPL = "/home/hatch/workspace/extension-sk-selama-2099/main-2026-ASAL.spl";
 const ROZ_SHA = "2579c548522689cd5889ad58049e3ed8b5a51d7a68252c2780330343b350df3c";
 // file:// — pelayar khas VM ini sekat navigasi ke server HTTP tempatan
 // (chrome-error://chromewebdata/), jadi muatkan pakej terus dari disk.
@@ -138,8 +139,8 @@ async function main() {
     const ready = await waitFor(async () => (await evalJs("window.dbAll().then(r=>r[0]&&r[0].status)", true)) === "ready", 5000, "Generate Ready");
     check("Generate: status jadi Sedia", ready);
     check("nota penjana tunjuk Dec 2028", (await evalJs("document.getElementById('genNote').textContent")).includes("Dec 2028"));
-    check("amaran templat dipaparkan pada kad (pustaka kosong)", (await evalJs("document.getElementById('adminList').textContent")).includes("templat kosong"));
-    check("toast sebut 'templat penuh' (amaran)", (await evalJs("document.getElementById('toast').textContent")).includes("templat penuh"));
+    check("TIADA amaran templat pada kad (v4.9: penjana bina fail penuh)", !(await evalJs("document.getElementById('adminList').textContent")).includes("templat kosong"));
+    check("toast sebut 'dibina dari .roz' (v4.9)", (await evalJs("document.getElementById('toast').textContent")).includes("dibina dari .roz"));
 
     console.log("== MUAT TURUN main.spl (klik pautan <a> sebenar) ==");
     const splHref = await evalJs("document.querySelector('#adminList a[data-action=\"download\"][data-kind=\"spl\"]').getAttribute('href')");
@@ -149,10 +150,10 @@ async function main() {
     check("main.spl SAMPAI ke folder Downloads", splLanded);
     if (splLanded) {
       const b = fs.readFileSync(path.join(DL_DIR, "main.spl"));
-      check("main.spl dimuat turun: saiz 16781 (templat kosong, pustaka kosong)", b.length === 16781);
+      check("main.spl dimuat turun: saiz 44303 (v4.9: penjana Mod A, nama fail ASAL)", b.length === 44303);
       check("main.spl dimuat turun: tarikh 1/12/2028", b.readInt32LE(20) === 1 && b.readInt32LE(24) === 12 && b.readInt32LE(28) === 2028);
-      check("main.spl dimuat turun: kepala 149/365, int32@8 == 289", b.readInt32LE(0) === 149 && b.readInt32LE(4) === 365 && b.readInt32LE(8) === 289);
-      check("main.spl dimuat turun: TIADA data sekolah (neutral)", !b.includes(Buffer.from("SK SELAMA")));
+      check("main.spl dimuat turun: kepala 149/365, int32@8 == 6 (penjana)", b.readInt32LE(0) === 149 && b.readInt32LE(4) === 365 && b.readInt32LE(8) === 6);
+      check("main.spl dimuat turun: ADA data sekolah (nama guru SITI NOR)", b.includes(Buffer.from("SITI NOR")));
     }
     check("toast 'Memuat turun main.spl' dipaparkan", (await evalJs("document.getElementById('toast').textContent")).includes("Memuat turun main.spl"));
 
@@ -169,6 +170,17 @@ async function main() {
       for (let i = 0; i < b.length; i++) if (b[i] !== roz[i]) diff++;
       check(".rox dimuat turun: hanya 1 bait berbeza dari .roz asal", diff === 1);
     }
+
+    console.log("== Daftar templat penuh -> tiada gangguan pada fail penjana (v4.9) ==");
+    const inTpl = await q("#inTpl");
+    await send("DOM.setFileInputFiles", { files: [SELLER_SPL], nodeId: inTpl });
+    await sleep(800);
+    // v4.9: permohonan sudah ada main.spl PENUH dari penjana (tiada amaran) — daftar templat
+    // TIDAK patut sentuh failnya (kemas kini automatik hanya untuk yang ada amaran; diuji dalam jsdom §16).
+    check("daftar templat: permohonan kekal tanpa amaran", (await evalJs("window.dbAll().then(r=>r[0]&&r[0].templateWarning)", true)) === false);
+    check("daftar templat: main.spl kekal 44303 (fail penjana, bukan diganti templat)", (await evalJs("window.dbAll().then(r=>r[0]&&r[0].files.spl.size)", true)) === 44303);
+    check("daftar templat: .rox kekal nama terbit dari .roz", (await evalJs("window.dbAll().then(r=>r[0]&&r[0].files.rox.name)", true)) === "SK_SELAMA_2026_ASAL.rox");
+    check("daftar templat: tiada toast kemas kini automatik (tiada yang perlu dikemas kini)", !(await evalJs("document.getElementById('toast').textContent")).includes("dikemas kini automatik"));
 
     console.log("== Refresh: kekal Ready ==");
     await send("Page.navigate", { url: BASE });
