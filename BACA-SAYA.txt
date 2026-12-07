@@ -1,3 +1,12 @@
+v2.0.1 (2026-12-08) — HANYA URL backend baharu, tiada perubahan fungsi:
+- Code.gs v2.0 telah di-deploy sebagai deployment BAHARU (URL baharu, disahkan live:
+  doGet jawab "Penukar Relief aSc v2.0", listAll PIN 202020 diterima, pinAmaran kosong).
+- index.html baris 5 kini guna URL baharu; cache sw.js jadi arc-relief-v2-0-1.
+- Upload index.html + sw.js sahaja (ganti fail v2.0), hard refresh, kemudian log masuk
+  Master Admin dengan 202020.
+- URL lama (.../AKfycbzQGUgw2JRBFlp3Ftq05KYbP2fv2tPqsFnioLc3TGKyPTmAT2ZocZhr4TBLixZFcTsb/exec)
+  masih backend v4.4 lama — JANGAN guna lagi.
+
 ================================================================
 PENUKAR RELIEF aSc — KOMERSIAL (v2.0)
 Versi 2.0 (7 Disember 2026)
