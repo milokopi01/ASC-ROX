@@ -767,3 +767,167 @@ fail app + laporan itu kepada AI.
   fail ujian itu dihalakan ke kod v1.2.2 dan jangkaan lapuk itu
   dibetulkan, kedua-duanya juga lulus 126/126 dan 82/82 terhadap kod
   v1.2.2; semua ujian TINGKAH LAKU lulus tanpa sebarang perubahan.
+
+## 16. v1.3 — Pasang Senyap + Penjana Universal
+
+### 16.1 Tujuan
+
+- (1) Selepas tekan Jana, fail relief ditulis TERUS ke folder aSc
+  (`C:\TimeTables\supl`) tanpa muat turun ZIP — "silent install".
+- (2) Pengguna tidak perlu nampak/tahu nama fail yang dijana.
+- (3) App penjana universal/profesional — input wajib kekal fail
+  `.roz` sekolah masing-masing sahaja. Logik penjanaan (Mod A/B,
+  sekat 0 guru, tolak 1993, label sesi, penanda `GURU/KELAS
+  <PENDIK>;`) TIDAK berubah.
+
+### 16.2 Had platform (jujur — ditulis dalam BACA-SAYA dan UI)
+
+Pelayar TIDAK benarkan laman web tulis ke sebarang folder tempatan
+tanpa kebenaran — "senyap 100% dari mula" TIDAK MUNGKIN. Penyelesaian:
+File System Access API (`showDirectoryPicker`, Chrome/Edge sahaja,
+konteks selamat https — GitHub Pages OK). Pengguna pilih folder
+SEKALI sahaja melalui pemilih folder pelayar; handle folder disimpan
+dalam IndexedDB; selepas itu setiap Jana tulis terus tanpa dialog.
+Safari/Firefox tiada API ini → pilihan senyap dikunci, jatuh-balik
+ke ZIP dengan nota "Pelayar ini tidak sokong pasang senyap (guna
+Chrome/Edge) — fail diberi sebagai ZIP."
+
+### 16.3 Fungsi baharu (`arc*`, didedah di `window.ARC1`)
+
+- `arcSokongPasangSenyap()` — `typeof window.showDirectoryPicker
+  === "function"`.
+- `arcFolderSimpan(handle)` / `arcFolderBaca()` — handle disimpan
+  dalam IndexedDB yang SAMA seperti templat sekolah (`arcTemplatIDB`,
+  pangkalan `arc-relief-v11`, stor `templat`) di bawah kod khas
+  `__FOLDER_SUPL__` (`{kod, handle, nama, tarikh}` — handle boleh
+  structured-clone), + salinan memori `arcFolderHandle` (supaya
+  fungsi kekal boleh diuji tanpa IndexedDB; jika IndexedDB tiada,
+  handle kekal dalam memori sesi itu sahaja). Tiada kenaikan versi
+  pangkalan diperlukan (stor sedia ada diguna semula).
+- `arcPilihFolderRelief()` — `showDirectoryPicker({mode:"readwrite",
+  id:"arc-supl"})`; batal → ralat `arcKod="PERLU_FOLDER"`.
+- `arcNamaSandaran(namaFail, tarikh)` —
+  `namaFail + ".sandaran-YYYYMMDD-HHMMSS"` (cth
+  `main.spl.sandaran-20261207-103000`).
+- `arcSandarkanFailFolder(handleFolder, nama, tarikh)` — jika fail
+  lama wujud (`getFileHandle` tanpa `create`; `NotFoundError` =
+  tiada fail lama), baca bait lama, tulis ke nama sandaran, sahkan
+  saiz sandaran; sebarang gagal → `SANDARAN_GAGAL`, penulisan
+  dibatalkan sebelum fail lama disentuh.
+- `arcTulisFailKeFolder(handleFolder, nama, data, tarikh)` —
+  sandar dahulu, kemudian `getFileHandle(nama, {create:true})` +
+  `createWritable` + `write` + `close`; sahkan semula saiz dan SHA-256
+  bait yang dibaca balik; tidak sepadan → `TULIS_GAGAL`.
+- `arcPasangSenyap(hasil, pilihan)` — `hasil` dari `arcJanaDariRoz`
+  (semua semakan bukti dalaman MESTI lulus dahulu — Mod A vs ff42,
+  struktur, ekor — dan SEKAT bila gagal); ambil handle (pilihan /
+  tersimpan) → `requestPermission({mode:"readwrite"})` (tiada
+  kaedah = dianggap dibenar, untuk handle olok-olok) → tulis
+  `main.spl` dahulu, kemudian `.rox` (nama tepat dari hasil).
+  Pulangkan `{mod:"senyap", folder, sandaranSpl, sandaranRox,
+  saizSpl, saizRox, shaSpl, shaRox}`. Kod ralat: `PERLU_FOLDER`,
+  `KEBENARAN_DITOLAK`, `SANDARAN_GAGAL`, `TULIS_GAGAL`
+  (masing-masing dengan `arcLangkah="tulis ke folder Relief"`).
+- `arcKejayaanSenyapHtml(hasil, pasang, tarikhMula, tarikhAkhir)` —
+  panel kejayaan mod senyap: "Relief siap!" + nama sekolah + Tarikh
+  Mula/Akhir SAHAJA. Tiada nama fail, tiada ZIP, tiada senarai fail.
+- `arcModHasilDipilih()` — baca radio `arcModHasil` (`senyap`/`zip`).
+
+### 16.4 Aliran UI (Tab 1 — 3 langkah)
+
+1. **Langkah 1 — Fail .roz sekolah anda.** 2. **Langkah 2 —
+   Tarikh Mula Relief + Folder Relief & Cara Hasil** (segmented
+   control radio: "Pasang Senyap ke folder aSc" lalai bila API
+   disokong, "Muat Turun ZIP"; butang "Tetapkan Folder Relief" +
+   paparan nama folder + "Tukar Folder"). 3. **Langkah 3 — Jana**
+   (label butang ikut mod: "Jana — Pasang ke Folder aSc" /
+   "Jana & Muat Turun ZIP").
+
+- Mod senyap: jika folder belum ditetapkan semasa Jana ditekan,
+  pemilih folder dibuka dahulu (satu klik itu), kemudian Jana
+  diteruskan. Berjaya → panel senyap (§16.3), butang Muat Turun ZIP
+  disembunyikan, panel bukti kekal kosong, tiada ZIP dimuat turun.
+- Kebenaran ditolak (`KEBENARAN_DITOLAK`) atau folder belum
+  ditetapkan / pemilih dibatalkan (`PERLU_FOLDER`) → **jatuh-balik
+  ZIP**: ZIP dimuat turun, panel bukti teknikal ditunjuk, status
+  beritahu sebabnya.
+- Kegagalan tulis lain (`SANDARAN_GAGAL` / `TULIS_GAGAL`) → ralat
+  + Laporan Ralat (langkah "tulis ke folder Relief"), TIADA ZIP,
+  fail lama selamat.
+- Mod ZIP: aliran lama penuh (panel bukti + butang Muat Turun ZIP).
+
+### 16.5 Universal / Portal / Laporan Ralat
+
+- Teks UI aliran utama dijadikan umum ("sekolah anda", "fail
+  relief", "fail rujukan yang disahkan"); tiada lagi "SK SELAMA"
+  dalam Tab 1. Label bukti Mod A kini "Mod A — disahkan".
+  Logik Mod A (set guru 18 rujukan → sasaran ff42) KEKAL dan
+  tidak didedah di UI utama. Laluan kedua dilabel jelas
+  "Templat contoh (SK SELAMA)" (butang + nota + mesej berjaya);
+  sekolah lain mesti muat naik `main.spl` sendiri (semakan nama
+  sekolah dikekalkan).
+- Portal TIDAK diubah (guru hantar `.roz`, admin Jana, guru muat
+  turun ZIP) — Pasang Senyap hanya untuk aliran utama tempatan
+  (PC yang ada aSc). Teks admin Portal ("Mod jangkaan: A
+  (SK SELAMA, disahkan)") dikekalkan kerana ujian arc4
+  bergantung padanya dan ia tepat untuk konteks admin.
+- Laporan Ralat v1.2.2 dikekalkan untuk semua kegagalan, dengan
+  petunjuk baharu: bila `langkah` mengandungi "tulis ke folder
+  Relief" atau mesej menyebut "Folder Relief", petunjuk beri
+  semakan kebenaran / folder dipindah / pelayar tidak sokong +
+  sandaran "tukar mod hasil ke Muat Turun ZIP"; bila kebenaran
+  ditolak, petunjuk kedua terangkan jatuh-balik ZIP.
+
+### 16.6 Ujian — `_test/ujian-arc6.cjs` (87/87, DUA kali)
+
+Mock: `showDirectoryPicker` + handle folder dalam memori
+(`MockDirHandle`/`MockFileHandle`/`MockDirRosak`) + `fetch`/
+`clipboard`/`createObjectURL` seperti arc5.
+
+- §0 muat + versi (v1.3 / `arc-relief-v1-3`), Code.gs sama bait
+  v1.2.2, baris 5 WEB_APP_URL, fungsi v1.3 dieksport, 6 zip lama
+  tidak berubah (v1.0/v1.1/v1.2/v1.2.1/v1.2.2/v4.13).
+- §1 UI folder + mod hasil + teks umum (tiada "SK SELAMA" dalam
+  `#tabRoz`) + label templat contoh.
+- §2 (a) Pasang senyap UI: pemilih dipanggil tepat 1 kali
+  (`{mode:"readwrite", id:"arc-supl"}`), kedua-dua fail ditulis
+  dengan bait BETUL (`main.spl` sama bait janaan jangkaan cap
+  sama — cap diekstrak dari nama `.rox` dalam `main.spl` yang
+  ditulis; `.rox` sama bait `.roz`), panel kejayaan tiada
+  "main.spl"/".rox" tetapi ada sekolah + 1/12/2026 + 30/11/2027,
+  panel bukti kosong, butang ZIP disembunyikan, tiada ZIP.
+- §3 (b) Sandaran: `main.spl` lama disandar (UI, nama bercap
+  masa, kandungan lama tepat) + kedua-dua fail disandar
+  (terus, cap tetap 1796574773, tarikh sandaran
+  `20261207-103000`, SHA dilaporkan).
+- §4 (c) Kebenaran ditolak → jatuh-balik ZIP (bukti Mod A +
+  sebab "ditolak" + 1 blob ZIP sah + butang ZIP aktif).
+- §5 (d) API tiada → senyap dikunci + ZIP jalan seperti biasa.
+- §6 Folder belum ditetapkan: pemilih dibuka semasa Jana,
+  Jana kedua tidak panggil pemilih lagi (diingati); pemilih
+  dibatalkan → jatuh-balik ZIP.
+- §7 Tulis gagal → `TULIS_GAGAL` + Laporan Ralat (langkah
+  "tulis ke folder Relief" + petunjuk Folder Relief + ZIP);
+  UI tunjuk "Pasang Senyap GAGAL" + `<details>`, tiada ZIP,
+  fail lama selamat.
+- §8 Format nama sandaran. §9 Mod ZIP masih tunjuk bukti
+  teknikal + muat turun ZIP. §10 spot-check regresi: SK SELAMA
+  1/12/2026 sama bait ff42, Jitra 81/42/34/35, Jun masih
+  disekat. §11 Portal tidak diubah.
+- Satu kegagalan awal ujian (bukan kod app): ujian cari
+  "Templat" huruf besar sedangkan teks butang "Guna templat…"
+  (t kecil) — dibetulkan dalam ujian, 87/87 selepas itu.
+- Regresi penuh: salinan `_test/ujian-arc3-v13.cjs` **126/126**,
+  `ujian-arc4-v13.cjs` **82/82**, `ujian-arc5-v13.cjs`
+  **49/49** — masing-masing DUA kali, dihalakan ke kod v1.3.
+  Jangkaan lapuk versi yang dibetulkan dalam salinan itu:
+  arc3 corak sumber `j+3, 40)` → `j+2` (sudah `j+2` sejak
+  v1.2.1 — "3|" hanya 2 bait) + cache `arc-relief-v1-3` +
+  Code.gs vs v1.1 kekal 2 baris; arc4 tajuk/cache v1.3 +
+  Code.gs vs v1.2.2; arc5 versi/cache v1.3. Semua ujian
+  TINGKAH LAKU lulus tanpa perubahan. Ujian asal dalam folder
+  v1.2.2 (DIR lama) juga masih 126/126, 82/82, 49/49 —
+  folder v1.2.2 tidak disentuh.
+- `node --check` lulus semua blok `<script>` + sw.js + Code.gs
+  (Code.gs disemak sebagai salinan `.js` — `node --check`
+  tidak terima sambungan `.gs`).

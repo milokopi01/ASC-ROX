@@ -1,7 +1,84 @@
 ================================================================
 PENUKAR RELIEF aSc — HANTAR .roz SAHAJA
-Versi 1.2.2 (7 Disember 2026)
+Versi 1.3 (7 Disember 2026)
 ================================================================
+
+BARU v1.3 — BACA DAHULU: PASANG SENYAP + PENJANA UNIVERSAL
+------------------------------------------------------------
+v1.3 jadikan app ini penjana universal (bukan untuk satu sekolah
+sahaja) dan tambah mod "Pasang Senyap": selepas tekan Jana, fail
+relief ditulis TERUS ke folder aSc anda — tiada muat turun ZIP,
+tiada nama fail untuk diingati. Tiga langkah sahaja:
+
+  Langkah 1 — Hantar fail .roz sekolah anda.
+  Langkah 2 — Pilih Tarikh Mula Relief + Folder Relief.
+  Langkah 3 — Tekan Jana. Relief siap!
+
+CARA TETAPKAN FOLDER (SEKALI SAHAJA):
+  1. Dalam mod "Pasang Senyap ke folder aSc", tekan butang
+     "Tetapkan Folder Relief".
+  2. Pemilih folder pelayar akan keluar — pilih folder aSc anda,
+     biasanya C:\TimeTables\supl, kemudian benarkan akses.
+  3. Siap. App ingat folder itu (disimpan dalam IndexedDB
+     pelayar ini). Setiap Jana selepas itu tulis terus tanpa
+     sebarang dialog — selagi folder itu masih wujud dan
+     kebenaran masih diberi. Tekan "Tukar Folder" untuk tukar.
+
+SANDARAN AUTOMATIK (peraturan Naim — jangan rosakkan fail lama):
+  Jika folder itu sudah ada fail relief lama, app SANDARKAN
+  dahulu fail lama itu dalam folder yang sama dengan nama
+  bercap masa, cth "main.spl.sandaran-20261207-103000", dan
+  hanya kemudian tulis fail baharu. Jika sandaran itu sendiri
+  gagal, penulisan DIBATALKAN — fail lama anda selamat.
+
+PAPARAN KEJAYAAN MOD SENYAP (sengaja ringkas):
+  "Relief siap!" + nama sekolah + Tarikh Mula/Akhir SAHAJA.
+  Nama fail yang dijana TIDAK dipaparkan — anda tidak perlu
+  tahu atau taip apa-apa nama fail. Buka aSc Substitution
+  untuk guna relief itu. Panel bukti teknikal terperinci
+  (bait, SHA, nama fail) kekal HANYA dalam mod Muat Turun ZIP.
+
+JUJUR — HAD YANG TIDAK DAPAT DIELAK (keselamatan pelayar):
+  1. "Senyap 100% dari mula" TIDAK MUNGKIN: pelayar TIDAK
+     benarkan laman web tulis ke sebarang folder tempatan
+     tanpa kebenaran pengguna. Pilih folder SEKALI sahaja
+     tidak dapat dielak — itu peraturan keselamatan pelayar,
+     bukan pilihan app. Selepas pilihan pertama itu, barulah
+     setiap Jana benar-benar senyap.
+  2. Pasang Senyap hanya dalam Chrome/Edge (File System
+     Access API, showDirectoryPicker) melalui https
+     (GitHub Pages OK). Safari/Firefox TIADA API ini — app
+     kunci pilihan senyap dan guna Muat Turun ZIP seperti
+     biasa, dengan nota yang jelas.
+  3. Jika kebenaran tulis DITOLAK, atau anda batalkan
+     pemilih folder, app JATUH-BALIK ke ZIP dan beritahu
+     sebabnya — fail relief anda tetap siap dan selamat.
+  4. Jika penulisan ke folder GAGAL atas sebab lain (folder
+     dipindah/dipadam, pemacu tiada, cakera penuh), app
+     tunjukkan ralat + Laporan Ralat (langkah "tulis ke
+     folder Relief" + petunjuk), dan fail lama tidak
+     ditulis ganti.
+  5. Portal TIDAK berubah: guru hantar .roz, admin Jana,
+     guru muat turun ZIP — Pasang Senyap hanya untuk aliran
+     utama tempatan (PC yang ada aSc).
+
+UNIVERSAL / PROFESIONAL:
+  Teks aliran utama kini umum ("sekolah anda") — tiada lagi
+  sebutan khusus satu sekolah. Logik dalaman tidak berubah:
+  Mod A (set guru sepadan fail rujukan yang disahkan) masih
+  disemak bait demi bait terhadap fail asal seller ff42;
+  0 guru masih DISEKAT sepenuhnya; 1993 masih ditolak.
+  Laluan kedua kini dilabel jelas "Templat contoh
+  (SK SELAMA)" — sekolah lain MESTI muat naik main.spl
+  sendiri.
+
+  Ujian: _test/ujian-arc6.cjs baharu 87/87 lulus DUA kali
+  (pasang senyap, sandaran, kebenaran ditolak -> ZIP, API
+  tiada -> ZIP, panel senyap tanpa nama fail, regresi
+  spot-check); regresi ujian-arc3-v13.cjs 126/126,
+  ujian-arc4-v13.cjs 82/82, ujian-arc5-v13.cjs 49/49
+  (salinan -v13 dihalakan ke kod v1.3, jangkaan lapuk versi
+  dibetulkan — lihat FORMAT.md §16.6).
 
 BARU v1.2.2 — BACA DAHULU
 --------------------------
