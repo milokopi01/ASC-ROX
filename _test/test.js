@@ -75,7 +75,7 @@ function crc32test(bytes){
 }
 
 const factory = new FDBFactory(); // dikongsi: dom2 "refresh" baca DB yang sama
-function makeDom() {
+function makeDom(htmlOverride) {
   const errors = [];
   const vc = new VirtualConsole();
   vc.on("jsdomError", e => {
@@ -88,7 +88,7 @@ function makeDom() {
   vc.on("error", (...a) => errors.push("console.error: " + a.join(" ")));
   const registry = { created: [], revoked: [] };
   let n = 0;
-  const dom = new JSDOM(html, {
+  const dom = new JSDOM(htmlOverride || html, {
     url: "http://localhost/",
     runScripts: "dangerously",
     pretendToBeVisual: true,
@@ -733,6 +733,40 @@ function makeDom() {
   check("buildSpl palsu: lempar ralat (laluan sandaran templat ambil alih)", (() => { try { window.buildSplFromRoz(new window.Uint8Array([82, 79, 90, 45, 76, 65, 73, 78]), "X.roz", 7, 12, 2026, ref); return false; } catch (e) { return true; } })());
   check("tiada ralat jsdom dalam sesi dom1 (penjana)", errors.length === 0);
 
+  console.log("== 18. v4.12: Regresi PIN live — listAll mesti hantar PIN sebenar (bukan '1') ==");
+  // Senario Naim (screenshot 7/12 16:40): log masuk PIN 202020 BERJAYA (panel admin
+  // terpapar), tetapi senarai permohonan gagal "Could not load submissions: Wrong PIN".
+  // Punca: listAll() hantar sessionStorage 'ste_admin' (bendera log masuk = "1")
+  // sebagai PIN, bukan 'ste_pin' (PIN sebenar). Backend tolak "1" != "202020".
+  const dom8 = makeDom(html.replace('const WEB_APP_URL = "";', 'const WEB_APP_URL = "https://live.example/exec";'));
+  await sleep(400);
+  const w8 = dom8.window, d8 = dom8.document;
+  const apiCalls8 = [];
+  // api() ialah function declaration (boleh diganti); isLive() pula const — jadi
+  // Mod Live diaktifkan melalui WEB_APP_URL dalam HTML, bukan override isLive.
+  w8.api = async (action, payload) => {
+    apiCalls8.push({ action, pin: payload && payload.pin });
+    if (payload && payload.pin !== "202020") throw new Error("Wrong PIN"); // macam checkPin_ backend
+    if (action === "adminPing") return { ok: true };
+    if (action === "listAll") return { submissions: [] };
+    return { ok: true };
+  };
+  d8.getElementById("adminPin").value = "202020";
+  w8.adminLogin();
+  let panel8 = false;
+  for (let i = 0; i < 40; i++) {
+    await sleep(50);
+    if (!d8.getElementById("adminPanel").hidden) { panel8 = true; break; }
+  }
+  check("log masuk live PIN 202020: panel admin terpapar", panel8);
+  check("log masuk live: ste_admin='1' (bendera) dan ste_pin='202020' (PIN)", w8.sessionStorage.getItem("ste_admin") === "1" && w8.sessionStorage.getItem("ste_pin") === "202020");
+  await sleep(300);
+  const listCall8 = apiCalls8.find(c => c.action === "listAll");
+  check("listAll live: dipanggil dengan PIN sebenar '202020' (bukan '1')", !!listCall8 && listCall8.pin === "202020");
+  check("listAll live: tiada panggilan dengan PIN '1'", !apiCalls8.some(c => c.action === "listAll" && c.pin === "1"));
+  check("senarai permohonan: TIADA ralat 'Wrong PIN' dipaparkan", !txt(d8, "#adminList").includes("Wrong PIN"));
+  check("tiada ralat jsdom dalam sesi dom8 (PIN live)", dom8.errors.length === 0);
+
   console.log(`\nRINGKASAN: ${pass} lulus, ${fail} gagal`);
-  process.exit(fail || errors.length || dom2.errors.length || dom3.errors.length || dom4.errors.length ? 1 : 0);
+  process.exit(fail || errors.length || dom2.errors.length || dom3.errors.length || dom4.errors.length || dom8.errors.length ? 1 : 0);
 })().catch(e => { console.error("Ujian ranap:", e); process.exit(1); });

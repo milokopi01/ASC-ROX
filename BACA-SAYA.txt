@@ -1,614 +1,498 @@
-================================================================
-PENUKAR RELIEF aSc — KOMERSIAL (v2.0)
-Versi 2.0 (7 Disember 2026)
-================================================================
+====================================================================
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.12 (PERCUMA)
+PAKEJ GITHUB PAGES — HANTAR .roz SAHAJA, APP JANA main.spl + .rox IKUT TARIKH PILIHAN + MUAT TURUN ZIP
+====================================================================
+App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
+admin tekan "Generate" — guru hantar fail .roz SAHAJA — app BINA
+main.spl PENUH dari .roz itu + .rox mengikut Tarikh Mula Relief
+dalam Tetapan Admin (akhir automatik 365 hari), guru muat turun
+SATU FAIL ZIP (main.spl + .rox sekali) dari My Submissions.
+TIADA resit bayaran, TIADA bayaran.
 
-BARU v2.0 — BACA DAHULU: ROMBAKAN KOMERSIAL
---------------------------------------------
-v2.0 rombak ALIRAN + UI + backend komersial. Logik penjanaan
-TIDAK berubah (Mod A ff42 sama bait, Mod B, sekat 0 guru,
-tolak 1993, label sesi, penanda GURU/KELAS <PENDIK>;,
-Pasang Senyap, Laporan Ralat — semua kekal seperti v1.3).
-
-  DUA WAJAH:
-  * PEMBELI (lalai, sangat minimalis — tiada jargon, tiada
-    nama fail teknikal): 3 langkah besar sahaja — 1) Pilih
-    fail .roz sekolah anda, 2) Kod sekolah, 3) Slip
-    pembayaran (gambar/PDF) + butang "Hantar". Bahagian
-    "Ambil Fail Saya": masukkan kod sekolah → semak status
-    ("Dalam proses — admin sedang semak bayaran anda" /
-    "Siap — [Pasang ke aSc] [Muat Turun ZIP]" / "Tiada
-    rekod untuk kod ini"). "Pasang ke aSc" tulis terus ke
-    folder aSc pembeli (Chrome/Edge; jika tidak disokong
-    → ZIP). Nama fail yang dijana TIDAK dipaparkan kepada
-    pembeli. Pautan kecil "Master Admin" di kaki halaman.
-  * MASTER ADMIN (gaya hacker — latar gelap, teks monospace
-    hijau/cyan, paparan log): log masuk PIN → dashboard
-    pembelian (tarikh, kod, nama pendek, nama fail .roz,
-    status, slip [butang "Lihat Slip" → pratonton imej/PDF],
-    butang Jana, butang Padam). Jana = tetapkan Tarikh
-    Mula (lalai hari ini) + jana (pembina sedia ada) +
-    uploadHasil → status "Siap". Jika jana gagal, Laporan
-    Ralat v1.2.2 penuh + butang Salin dipaparkan.
-    Seksyen "Laporan & Sistem": versi app, cache, URL
-    backend, status ping, kiraan rekod (Baru/Siap), laporan
-    ralat terakhir. Seksyen "Alatan Admin": aliran tempatan
-    v1.3 (Jana Tempatan + Pasang Senyap ke PC ini) dan
-    laluan tampal-tarikh v1.1 — dipindah ke sini, BUKAN
-    lagi tab utama awam.
-  * PORTAL LAMA (guru hantar / admin Jana / muat turun)
-    DIGANTIKAN oleh aliran komersial ini — jangan cari
-    tab Portal lagi; tiada dua portal selari.
-
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-LANGKAH DEPLOY PENTING — v2.0 (WAJIB, JANGAN LANGKAU)
-!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  (1) BACKEND Code.gs v2.0 WAJIB DEPLOY SEMULA:
-      - Buka Google Apps Script pada deployment SEDIA ADA
-        yang URL-nya sudah ada dalam index.html baris 5.
-      - Gantikan keseluruhan kandungan Code.gs lama dengan
-        Code.gs v2.0 ini.
-      - Jalankan fungsi setup() SEKALI (menu Run) — ia
-        cipta tab "admin key" (A1 = "202020") + tab
-        _PERMOHONAN_V1 jika belum wujud.
-      - Deploy > New version pada deployment SEDIA ADA
-        supaya URL Web App kekal sama. JANGAN buat
-        deployment baharu.
-      - ABAIIKAN arahan "jangan deploy semula" dalam
-        bahagian lama di bawah fail ini — itu untuk
-        v1.0–v1.3 sahaja. v2.0 backend BERUBAH (lihat bawah).
-  (2) ISI MAKLUMAT BAYARAN dalam index.html:
-      - Di bahagian atas index.html ada pemalar
-        ARC_BAYARAN = {harga:"", bank:"", noAkaun:"",
-        namaAkaun:""} — MASIH KOSONG (Naim belum beri
-        butiran). Isi keempat-empat nilai itu sebelum
-        hebahkan app, atau hantar butiran kepada AI untuk
-        diisi. Selagi kosong, app papar "Hubungi admin
-        untuk maklumat bayaran."
-  (3) UPLOAD APP: ganti index.html + sw.js + manifest.json
-      + ikon.svg di repo (ganti v1.3). Hard refresh —
-      cache PWA baharu: arc-relief-v2-0.
-
-PIN MASTER ADMIN — DARI GOOGLE SHEET (BUKAN LAGI DALAM KOD)
------------------------------------------------------------
-  PIN TIDAK LAGI hardcode dalam Code.gs. Ia dibaca dari
-  Google Sheet yang sama (ID di baris 5 Code.gs), tab
-  bernama tepat "admin key", sel A1 (nilai lalai 202020).
-    * CARA TUKAR PIN: edit nilai A1 tab "admin key"
-      sahaja — TIADA deploy semula diperlukan.
-    * Jika tab "admin key" tiada, Code.gs CIPTA tab itu +
-      isi A1 = "202020" (seed) dan guna nilai itu.
-    * Jika bacaan gagal atas sebab lain, Code.gs jatuh-
-      balik kepada "202020" dan sertakan bendera amaran
-      dalam respons — admin nampak amaran itu dalam
-      seksyen "Laporan & Sistem" (dan dalam ping).
-  Semua semakan PIN kekal server-side (listAll, getRoz,
-  getSlip, uploadHasil, ambilHasil, deleteSubmission,
-  tukarPin). tukarPin kini tukar nilai A1 tab "admin key"
-  (sahkan PIN lama lawan nilai sheet dahulu).
-
-SLIP PEMBAYARAN
-----------------
-  * Slip WAJIB semasa hantar — tanpa slip, permohonan
-    ditolak ("Slip pembayaran diperlukan").
-  * Jenis: imej (JPEG/PNG/GIF/WebP) atau PDF sahaja;
-    maks 5MB. Fail .roz kekal maks 10MB.
-  * Slip disimpan sebagai fail Drive dalam subfolder
-    "Slip-Bayaran" di dalam folder Drive sedia ada
-    (dicipta automatik jika tiada), TANPA perkongsian
-    awam (privat — hanya Code.gs boleh baca).
-  * Sheet _PERMOHONAN_V1 tambah lajur baharu di HUJUNG:
-    SLIP_ID, SLIP_NAMA (lajur lama tidak berubah susunan;
-    baris lama yang pendek dibaca selamat — dipad "").
-  * Aksi backend baharu: getSlip (PIN + id) pulangkan
-    {slipB64, slipNama, slipMime} untuk pratonton admin
-    sahaja. listAll pulangkan slipNama + adaSlip + status.
-    ping pulangkan versi backend "v2.0".
-
-ALIRAN KOMERSIAL (RINGKAS)
----------------------------
-  PEMBELI:  buka link → pilih .roz → kod sekolah → slip
-            → Hantar → (tunggu admin) → buka semula link
-            → kod sekolah → "Siap" → Pasang ke aSc ATAU
-            Muat Turun ZIP.
-  ADMIN:    kaki halaman → "Master Admin" → PIN → semak
-            slip (Lihat Slip) → Jana (Tarikh Mula lalai
-            hari ini) → status "Siap". Padam buang
-            permohonan (+ fail slip). Tukar PIN tukar A1.
-  Jika jana gagal: Laporan Ralat penuh dipaparkan (seperti
-  v1.2.2) + butang Salin — hantar laporan itu kepada AI.
-
-UJIAN v2.0
-----------
-  _test/ujian-arc7.cjs (baharu) 65/65 lulus DUA kali
-  (PIN dari mock "admin key" — betul/salah/tukar;
-  submit tanpa slip ditolak, mime salah ditolak,
-  >5MB ditolak, PNG + PDF diterima; listAll slipNama +
-  adaSlip; getSlip perlukan PIN; admin Jana → Siap;
-  pembeli ambil dengan kod betul, kod salah → Tiada
-  rekod; wajah pembeli minimalis — tiada "main.spl" /
-  ".rox" / "Mod A" / "ff42"; wajah admin ada jadual +
-  Jana + Laporan & Sistem; Pasang Senyap pembeli tulis
-  ke folder olok-olok; spot-check regresi — SK SELAMA
-  sama bait ff42, Jitra 81/42/34/35, Jun disekat).
-  Regresi salinan -v20 (dihalakan ke kod v2.0), masing-masing
-  lulus DUA kali: ujian-arc3-v20.cjs 129/129 (126 asal + 3
-  ujian baharu v2.0 — hantar pembeli, pintu masuk admin,
-  submit tanpa slip ditolak), ujian-arc4-v20.cjs 82/82,
-  ujian-arc5-v20.cjs 49/49, ujian-arc6-v20.cjs 87/87.
-  Perubahan jangkaan dijelaskan dalam FORMAT.md §17.6.
-
-AMARAN JUJUR v2.0
------------------
-  1. ARC_BAYARAN masih kosong — jangan hebahkan app
-     sebelum isi harga/bank/akaun (atau maklumkan
-     pembeli hubungi admin dahulu).
-  2. Slip disimpan privat dalam Drive — jangan kongsi
-     folder "Slip-Bayaran" secara awam; hanya admin
-     (melalui app) boleh lihat pratontonnya.
-  3. Jangan dakwa v2.0 live di GitHub Pages selagi
-     Naim belum upload index.html + sw.js + manifest.json
-     + ikon.svg dan deploy semula Code.gs v2.0.
-  4. Mod Demo (WEB_APP_URL kosong) kekal untuk ujian:
-     data dalam localStorage pelayar sahaja; PIN demo
-     202020 (boleh tukar dalam demo, tidak kesan live).
-
-================================================================
-PENUKAR RELIEF aSc — HANTAR .roz SAHAJA
-Versi 1.3 (7 Disember 2026)
-================================================================
-
-BARU v1.3 — BACA DAHULU: PASANG SENYAP + PENJANA UNIVERSAL
-------------------------------------------------------------
-v1.3 jadikan app ini penjana universal (bukan untuk satu sekolah
-sahaja) dan tambah mod "Pasang Senyap": selepas tekan Jana, fail
-relief ditulis TERUS ke folder aSc anda — tiada muat turun ZIP,
-tiada nama fail untuk diingati. Tiga langkah sahaja:
-
-  Langkah 1 — Hantar fail .roz sekolah anda.
-  Langkah 2 — Pilih Tarikh Mula Relief + Folder Relief.
-  Langkah 3 — Tekan Jana. Relief siap!
-
-CARA TETAPKAN FOLDER (SEKALI SAHAJA):
-  1. Dalam mod "Pasang Senyap ke folder aSc", tekan butang
-     "Tetapkan Folder Relief".
-  2. Pemilih folder pelayar akan keluar — pilih folder aSc anda,
-     biasanya C:\TimeTables\supl, kemudian benarkan akses.
-  3. Siap. App ingat folder itu (disimpan dalam IndexedDB
-     pelayar ini). Setiap Jana selepas itu tulis terus tanpa
-     sebarang dialog — selagi folder itu masih wujud dan
-     kebenaran masih diberi. Tekan "Tukar Folder" untuk tukar.
-
-SANDARAN AUTOMATIK (peraturan Naim — jangan rosakkan fail lama):
-  Jika folder itu sudah ada fail relief lama, app SANDARKAN
-  dahulu fail lama itu dalam folder yang sama dengan nama
-  bercap masa, cth "main.spl.sandaran-20261207-103000", dan
-  hanya kemudian tulis fail baharu. Jika sandaran itu sendiri
-  gagal, penulisan DIBATALKAN — fail lama anda selamat.
-
-PAPARAN KEJAYAAN MOD SENYAP (sengaja ringkas):
-  "Relief siap!" + nama sekolah + Tarikh Mula/Akhir SAHAJA.
-  Nama fail yang dijana TIDAK dipaparkan — anda tidak perlu
-  tahu atau taip apa-apa nama fail. Buka aSc Substitution
-  untuk guna relief itu. Panel bukti teknikal terperinci
-  (bait, SHA, nama fail) kekal HANYA dalam mod Muat Turun ZIP.
-
-JUJUR — HAD YANG TIDAK DAPAT DIELAK (keselamatan pelayar):
-  1. "Senyap 100% dari mula" TIDAK MUNGKIN: pelayar TIDAK
-     benarkan laman web tulis ke sebarang folder tempatan
-     tanpa kebenaran pengguna. Pilih folder SEKALI sahaja
-     tidak dapat dielak — itu peraturan keselamatan pelayar,
-     bukan pilihan app. Selepas pilihan pertama itu, barulah
-     setiap Jana benar-benar senyap.
-  2. Pasang Senyap hanya dalam Chrome/Edge (File System
-     Access API, showDirectoryPicker) melalui https
-     (GitHub Pages OK). Safari/Firefox TIADA API ini — app
-     kunci pilihan senyap dan guna Muat Turun ZIP seperti
-     biasa, dengan nota yang jelas.
-  3. Jika kebenaran tulis DITOLAK, atau anda batalkan
-     pemilih folder, app JATUH-BALIK ke ZIP dan beritahu
-     sebabnya — fail relief anda tetap siap dan selamat.
-  4. Jika penulisan ke folder GAGAL atas sebab lain (folder
-     dipindah/dipadam, pemacu tiada, cakera penuh), app
-     tunjukkan ralat + Laporan Ralat (langkah "tulis ke
-     folder Relief" + petunjuk), dan fail lama tidak
-     ditulis ganti.
-  5. Portal TIDAK berubah: guru hantar .roz, admin Jana,
-     guru muat turun ZIP — Pasang Senyap hanya untuk aliran
-     utama tempatan (PC yang ada aSc).
-
-UNIVERSAL / PROFESIONAL:
-  Teks aliran utama kini umum ("sekolah anda") — tiada lagi
-  sebutan khusus satu sekolah. Logik dalaman tidak berubah:
-  Mod A (set guru sepadan fail rujukan yang disahkan) masih
-  disemak bait demi bait terhadap fail asal seller ff42;
-  0 guru masih DISEKAT sepenuhnya; 1993 masih ditolak.
-  Laluan kedua kini dilabel jelas "Templat contoh
-  (SK SELAMA)" — sekolah lain MESTI muat naik main.spl
-  sendiri.
-
-  Ujian: _test/ujian-arc6.cjs baharu 87/87 lulus DUA kali
-  (pasang senyap, sandaran, kebenaran ditolak -> ZIP, API
-  tiada -> ZIP, panel senyap tanpa nama fail, regresi
-  spot-check); regresi ujian-arc3-v13.cjs 126/126,
-  ujian-arc4-v13.cjs 82/82, ujian-arc5-v13.cjs 49/49
-  (salinan -v13 dihalakan ke kod v1.3, jangkaan lapuk versi
-  dibetulkan — lihat FORMAT.md §16.6).
-
-BARU v1.2.2 — BACA DAHULU
---------------------------
-v1.2.2 TAMBAH ciri "Laporan Ralat / Diagnostik" — tiada perubahan
-pada logik penjanaan (Mod A/B, sekat 0 guru, tolak 1993, label sesi
-dan penanda GURU/KELAS <PENDIK>; semua kekal seperti v1.2.1).
-
-  Bila app gagal baca/jana fail .roz (atau main.spl) yang pelik,
-  app kini tunjukkan — di bawah mesej ralat biasa — satu kotak
-  "Lihat Laporan Ralat" yang mengandungi laporan teks penuh:
-  versi app + cache, tarikh/masa, nama fail, saiz bait, SHA-256
-  fail, langkah + fungsi yang gagal, mesej ralat PENUH, nilai
-  mentah label tahun #1167 dan nama sekolah #1166, kiraan semua
-  penanda yang diimbas (#1167, #1166, "GURU;", "GURU <TEKS>;",
-  #3375, #3956, "3|", "KELAS;", " - KELAS;", "CLASSTT"), kiraan
-  hurai (guru/subjek/kelas/bilik), dan "Petunjuk automatik"
-  (cth label tahun bukan format 4 digit/sesi, tiada penanda guru,
-  fail bukan .roz, 0 guru). Laporan ini wujud pada SEMUA laluan
-  gagal: aliran utama, laluan tampal-tarikh, dan Portal Jana admin
-  — termasuk bila ralat berlaku sebelum fail sempat dibaca
-  (medan "fail: tiada").
-
-  CARA GUNA (untuk pengguna yang jumpa fail .roz pelik):
-    1. Buka kotak "Lihat Laporan Ralat".
-    2. Tekan "Salin Laporan" (atau "Muat Turun Laporan (.txt)").
-    3. Hantar laporan itu + fail app (index.html versi ini) kepada
-       AI — AI terus tahu apa yang perlu dibaiki, tanpa perlu teka
-       dari mesej ralat sebaris.
-  JUJUR: laporan ini membantu AI mendiagnosis, tetapi AI masih
-  mungkin perlukan fail .roz asal untuk mengesahkan pembaikan —
-  hantar fail .roz itu sekali jika diminta. Laporan ini TIDAK
-  mengandungi kandungan bait fail, kata laluan atau data peribadi
-  — hanya nama fail, saiz, SHA-256, kiraan penanda dan nilai label.
-
-  Ujian: _test/ujian-arc5.cjs baharu 49/49 lulus DUA kali; regresi
-  ujian-arc3.cjs 126/126 dan ujian-arc4.cjs 82/82 kekal lulus.
-
-BARU v1.2.1 — BACA DAHULU
---------------------------
-v1.2.1 betulkan penolakan fail .roz SMK Jitra oleh v1.2 ("Tahun dalam
-fail .roz tidak sah (2026/2027)"). Tiga perbezaan format baharu:
-
-  1. TAHUN SESI: label #1167 fail Jitra ialah "2026/2027" (9 aksara).
-     App kini terima "YYYY/YYYY" atau "YYYY-YYYY" — tahun = 4 digit
-     pertama (2026); label mentah dipaparkan ("2026 (2026/2027)").
-     .rox TIDAK diubah untuk label bukan-4-aksara (sama bait .roz).
-  2. PENANDA BERKATEGORI: "GURU SMKJ;" (×81) dan "3|KELAS SMKJ;"
-     (×35) — tiada "GURU;" atau "KELAS;" langsung. App kini terima
-     "GURU <PENDIK>;" / "KELAS <PENDIK>;" dan nama pendek (SMKJ)
-     diekstrak dari penanda pertama itu.
-  3. REKOD TANPA 0x02: kebanyakan rekod Jitra tiada bait 0x02 sebelum
-     panjang nama (SK SELAMA ada). Hurai lama boleh pulangkan pasangan
-     SALAH dari rekod jiran (BACAAN YASSIN dibaca SOLAT, MAKMAL FIRUS
-     1 dibaca MF2). Fungsi baharu arcCariPasanganTanpa02 (imbasan
-     telanjang + semakan ketat) betulkan ini — disahkan pelaksanaan
-     Python bebas ke atas ketiga-tiga fail (SK SELAMA, Jun, Jitra).
-
-  Hasil Jitra (7/12/2026 → 6/12/2027): 81 guru, 42 subjek, 34 kelas,
-  35 bilik; main.spl 130,630 bait (Mod B — grid 0 + int32[2]=6);
-  .rox sama bait .roz. PENTING: fail Jitra Mod B BELUM diuji dalam
-  aSc — Naim mesti uji dalam aSc Substitution. Mod B pertama yang
-  terbukti berfungsi ialah PK HEM terkini (19 guru, disahkan
-  7/12/2026). Fail Jitra: files/SMK-JITRA-Fasa-10-Relief-7-Dis-2026.zip.
-
-  NOTA: janaan Mod B tidak deterministik — ID 8-bait rawak bagi nama
-  baharu berbeza setiap janaan (dua janaan cap sama: 1,428 bait
-  berbeza, semua dalam slot ID). Ujian yang betul ialah perbandingan
-  STRUKTUR, bukan bait demi bait (lihat FORMAT.md §14.5).
-
-BARU v1.2 — BACA DAHULU
-------------------------
-v1.2 GABUNGKAN pembina v1.0 + laluan tampal-tarikh v1.1. Aliran UTAMA
-kini: muat naik fail .roz SAHAJA -> app automatik jana .rox + main.spl.
-Tiga pepijat v1.0 DIBETULKAN (disahkan dengan prototaip Python bebas
-dalam _audit/prototip_python.py + fail rujukan Jun v4.11 dalam
-_audit/rujukan_jun411/):
-
-  PEPIJAT 1 — Hurai bilik gagal untuk fail Jun.
-    v1.0 mensyaratkan teks " - KELAS;" dalam 37 bait selepas "3|".
-    Rekod bilik Jun ialah "3|KELAS KELAS;" (tiada " - ") — jadi v1.0
-    baca 0 bilik dan main.spl Jun cuma 17,998 bait, jadual bilik HILANG.
-    v1.2: syarat dilonggarkan kepada teks "KELAS;" dalam 40 bait
-    selepas j+3. Disahkan: 2026 kekal 11 bilik (tiada positif palsu),
-    Jun pulih jadi 11 bilik (PEMULIHAN, MAKMAL SAINS, BILIK JQAF,
-    SURAU, PUSAT SUMBER SEKOLAH, INKLUSIF, BILIK RBT, BILIK TAYANGAN,
-    MAKMAL KOMPUTER, PADANG, BALAI BACAAN); main.spl Jun 18,302 bait.
-
-  PEPIJAT 2 — Nama tersimpan DALAM main.spl guna tahun SALAH.
-    v1.0 guna tahun asal .roz untuk nama .rox/.roz tersimpan. Untuk
-    Jun: "1796611097_SK SELAMA 2025.rox" / "SK SELAMA 2025.roz" —
-    sedangkan fail .rox sebenar bernama "...2026.rox".
-    v1.2 (peraturan v4.11): nama tersimpan guna TAHUN SASARAN (tahun
-    Tarikh Mula). Untuk SK SELAMA 2026 tiada beza, binaan kekal sama
-    bait. Nama fail .rox dalam ZIP juga guna tahun sasaran, jadi
-    kedua-duanya sepadan.
-
-  PEPIJAT 3 — ID kelas 'PPKI 6 EXORA' tiada dalam jadual ID v1.0.
-    Jun ada kelas 'PPKI 6 EXORA' (2026 ada 'PPKI 5 EXORA'); v1.0 beri
-    ID RAWAK — tidak boleh dihasilkan semula. Nilai dalam rujukan
-    v4.11 ialah 1bbbfde81d2d5390. Nilai ini TIDAK terbit dari .roz dan
-    BUKAN hash nama (MD5/SHA-1/SHA-256/FNV-1a semua tidak sepadan) —
-    ia nilai rawak sekali sahaja ketika fail v4.11 dijana. v1.2
-    menyematkannya dalam jadual ID (kelas), sama seperti semua ID lain
-    yang dipelajari dari fail berfungsi. Penerimaan aSc untuk fail Jun
-    0 guru MASIH BELUM DIUJI — lihat "AMARAN JUJUR".
-
-  Bukti Jun (ujian jsdom _test/ujian-arc3.cjs):
-    Bina Jun (Tarikh Mula 7/12/2026, cap masa 1796611097) = SAMA BAIK
-    bait demi bait dengan main.spl dalam zip rujukan v4.11 (18,302
-    bait, SHA 81eb7c68…); .rox Jun = SAMA BAIK dengan .rox rujukan
-    (337,459 bait, SHA 8f3f1f2d…). Binaan gaya v1.0 vs rujukan v4.11
-    pula berbeza 9,266 bait (pertama @1322) + beza saiz 304 bait —
-    itulah kos ketiga-tiga pepijat di atas.
-
-  SEKATAN 0 GURU — KEPUTUSAN aSc 7/12/2026 (MENGATASI "benarkan jana"):
-    Fail Jun v4.11 yang Naim uji dalam aSc pada 7/12 DITOLAK — mesej
-    tepat: "Your substitution data were damaged. The software will
-    start with empty database." Punca BUKAN pepijat binaan (fail itu
-    sah dari segi struktur — siasatan bait demi bait dalam FORMAT.md)
-    — aSc mengesahkan rujukan silang dan menolak data gantian tanpa
-    guru. Maka v1.2 SEKAT SEPENUHNYA fail .roz 0 guru: aliran utama
-    tidak jana main.spl/.rox/ZIP; Portal tolak penyerahan guru DAN
-    sekat Generate admin (termasuk permohonan lama); sandaran
-    tampal-tarikh TIDAK digunakan untuk 0 guru. Pembina (arcBinaSpl)
-    KEKAL boleh membina Jun — ujian unit "Jun sama bait v4.11"
-    dikekalkan sebagai bukti ketepatan pembina SAHAJA, bukan lesen
-    untuk menyerahkan fail itu.
-
-  BARU v1.2 (semakan grid) — sasaran Mod A kini fail asal seller ff42:
-    Kajian bait demi bait (prototaip Python v3 dalam
-    _audit/prototip_python.py) membuktikan binaan app berbeza dari
-    fail seller asal main-ff42f50e.spl hanya 2,851 bait: 1 bait @
-    offset 8 (int32[2]: 6 vs 34) + 2,850 bait dalam blok guru (sel 6).
-    v1.2 membetulkan kedua-duanya untuk Mod A:
-      * Grid 6: setiap blok guru 321 slot int32; corak 10 kumpulan
-        x 32 slot (slot 0 = 6, slot 1-13 = 0, slot 14-31 = 6) =
-        190 sel 6. SUMBER: rekod KELAS dalam .roz — 17 kelompok,
-        setiap satu 10 blok 128-bait, kelompok pertama @257798
-        (BUKAN rekod guru — hipotesis lama itu SALAH). App baca
-        grid dari .roz itu sendiri; jika tidak dijumpai, guna
-        corak tetap sebagai sandaran.
-      * 3 guru dikecualikan (0 sel 6): ZULKIFLI BIN WAN SEMAN,
-        ZAMRI BIN ABDOL RAHMAN, NORLIZA BT DOLLAH. Peraturan
-        pembeza TIDAK ditemui (soalan terbuka — lihat FORMAT.md
-        §13). Mod B TIDAK guna grid 6 kerana peraturan
-        pengecualian dan corak sekolah lain belum diketahui.
-      * int32[2] kepala: Mod A tulis 34 (ff42), Mod B kekal 6
-        (d0ec). Maksud nilai ini BELUM diketahui (soalan terbuka
-        — hipotesis checksum/tarikh/saiz sudah diuji dan ditolak).
-    Panel BUKTI Mod A kini banding dengan fail asal seller ff42
-    (dibenam dalam app); d0ec DIKEKALKAN sebagai templat laluan
-    kedua tampal-tarikh sahaja. Fail berfungsi d0ec tetap
-    berfungsi dalam aSc — sel 6 soal kesetiaan data, bukan
-    sah/tidak sah.
-
-Code.gs TIDAK BERUBAH dari v1.0/v1.1 — jangan deploy semula kalau sudah
-deploy; kalau belum, deploy sebagai New version pada deployment sedia
-ada supaya URL kekal.
-
-APA APP INI BUAT (v1.2)
-------------------------
-Tiga cara guna:
-
-  A) HANTAR .roz SAHAJA — tab pertama (aliran utama). Jalan 100%
-     luar talian, tanpa backend, tanpa akaun. Pilih fail .roz ->
-     semak ringkasan (sekolah, tahun, guru/subjek/kelas/bilik) ->
-     tetapkan Tarikh Mula -> "Jana & Muat Turun ZIP" -> semak bukti
-     -> "Muat Turun ZIP (main.spl + .rox)".
-  B) SAYA SUDAH ADA main.spl — tab kedua (laluan kedua, kod v1.1
-     dikekalkan penuh). Tampal tarikh sahaja pada main.spl yang
-     sudah berfungsi; bukti penuh seperti v1.1.
-  C) PORTAL — tab ketiga. Guru hantar permohonan (Kod Sekolah +
-     Nama Pendek + fail .roz). Admin PIN 202020 tetapkan Tarikh
-     Mula, tekan "Jana & Simpan Hasil" — app bina kedua-dua fail
-     dari .roz itu (pembina v1.2). TIADA lagi keperluan Templat
-     Sekolah. Jika pembina gagal untuk sesuatu .roz, app cuba
-     SANDARAN tampal-tarikh pada templat lama (jika admin pernah
-     simpan dalam v1.1) dengan amaran kuning yang jelas.
-
-CARA GUNA — HANTAR .roz SAHAJA
---------------------------------
-  1. Buka index.html (hos di GitHub Pages atau buka terus dari fail).
-  2. Tab "Hantar .roz Sahaja": pilih fail .roz anda.
-  3. Semak ringkasan: nama sekolah, tahun data, bilangan
-     guru/subjek/kelas/bilik. Jika 0 guru, app SEKAT SEPENUHNYA —
-     tiada main.spl, tiada .rox, tiada ZIP — dengan mesej jelas
-     ("Fail .roz ini tiada guru. aSc menolak main.spl tanpa guru
-     ... disahkan 7/12/2026"). Ringkasan masih dipaparkan supaya
-     pengguna faham ia bukan ralat baca fail. Tetapkan guru dalam
-     aSc dahulu, eksport .roz baharu, cuba lagi. Jika fail bukan
-     .roz (tiada #1166/#1167, atau tiada guru/subjek/kelas
-     langsung), app TOLAK dengan mesej jelas.
-  4. Tetapkan Tarikh Mula Relief (lalai: hari ini). Tarikh Akhir
-     dikira automatik = Mula + 364 hari.
-  5. Tekan "Jana & Muat Turun ZIP". Semak panel BUKTI:
-       - SK SELAMA (Mod A): main.spl yang dijana dibandingkan
-         dengan fail asal seller terbenam ff42 (SHA disemak dahulu) —
-         MESTI berbeza HANYA pada bait tarikh @20/24/28 (+ medan
-         nama tersimpan jika tahun sasaran bukan 2026). Jika lebih,
-         app SEKAT — tiada fail diserahkan.
-       - Sekolah lain (Mod B): bukti struktur — kepala 149/365,
-         saiz, kiraan guru/subjek/kelas/bilik, tarikh @20/24/28 =
-         tarikh dipilih, ekor int32 pertama = 0, amaran jelas
-         "Mod B — belum disahkan dalam aSc".
-  6. Tekan "Muat Turun ZIP". Dalam aSc TimeTables: buka Substitution
-     (Relief), muat naik main.spl dan .rox dari dalam ZIP itu.
-
-CARA GUNA — SAYA SUDAH ADA main.spl
-------------------------------------
-  Sama seperti v1.1: pilih main.spl yang SUDAH BERFUNGSI (bukan
-  templat kosong 1/1/1993 — app tolak), (pilihan) pilih .roz untuk
-  .rox, tetapkan Tarikh Mula, tekan "Tampal Tarikh & Semak Bukti",
-  semak bukti, tekan "Muat Turun". Untuk SK SELAMA sahaja, butang
-  templat guna main.spl SK SELAMA yang sudah disahkan (1/12/2026).
-
-CARA GUNA — PORTAL (GURU)
---------------------------
-  1. Tab "Portal": isi Kod Sekolah (cth KBA1008), Nama Pendek
-     (cth SK SELAMA), pilih fail .roz, tekan "Hantar Permohonan".
-  2. Untuk semak status: isi Kod Sekolah di "Permohonan Saya",
-     tekan "Cari Permohonan Saya". Bila status "Siap", tekan
-     "Muat Turun ZIP". Nama .rox dalam ZIP dibaca dari dalam
-     main.spl itu sendiri, jadi ia sepadan dengan nama tersimpan.
-
-CARA GUNA — PORTAL (ADMIN)
----------------------------
-  1. Tab "Portal" -> Panel Admin: masukkan PIN (lalai: 202020),
-     tekan "Log Masuk Admin".
-  2. Tekan "Muat Semula Senarai Permohonan" bila perlu.
-  3. Tekan "Pilih untuk Jana" pada satu permohonan. App hurai
-     .roz permohonan itu dan tunjuk ringkasan + mod jangkaan
-     (A/B). Tiada templat diperlukan lagi. Jika permohonan itu
-     0 guru, app SEKAT (butang Jana dilumpuhkan) — lihat langkah 8.
-  4. Tetapkan Tarikh Mula, tekan "Jana & Simpan Hasil". App semak
-     semula 0 guru sebelum bina (pertahanan mendalam untuk
-     permohonan lama).
-  5. Status permohonan bertukar "Siap"; guru boleh muat turun ZIP.
-  6. "Padam" buang permohonan (dan fail Drive berkaitan).
-  7. "Tukar PIN" tukar PIN admin (disimpan di server; hanya
-     berfungsi dalam mod live, bukan Mod Demo).
-  8. SANDARAN: jika pembina gagal untuk sesuatu .roz, app cuba
-     tampal-tarikh pada templat lama sekolah itu (jika ada dari
-     v1.1) dan paparkan amaran kuning yang jelas. Jika tiada
-     templat lama, permohonan itu tidak dapat di-Jana — app
-     beritahu sebab pembina gagal itu. SANDARAN TIDAK digunakan
-     untuk 0 guru — sekatan 0 guru adalah mutlak.
-  9. Penyerahan guru 0 guru DITOLAK di peringkat hantar lagi
-     (supaya tiada permohonan mati).
-
-DEPLOY BACKEND (Code.gs) — PENTING
-----------------------------------
-  Code.gs v1.2 SAMA seperti v1.0/v1.1 — logik tidak berubah, hanya
-  komen versi. Backend tidak berubah kerana binaan/tampalan dibuat
-  di client (pelayar), bukan di server.
-
-  * KALAU v1.0/v1.1 SUDAH DEPLOY: JANGAN deploy semula. Terus guna.
-  * KALAU BELUM DEPLOY LANGSUNG:
-    1. Buka Google Apps Script pada deployment SEDIA ADA yang
-       URL-nya sudah ada dalam index.html baris 5.
-    2. Gantikan keseluruhan kandungan Code.gs lama dengan Code.gs
-       baharu ini.
-    3. Deploy > New version pada deployment SEDIA ADA supaya URL
-       Web App kekal sama. JANGAN buat deployment baharu.
-    4. SPREADSHEET_ID (baris 5) dan DRIVE_FOLDER_ID (baris 6)
-       sudah diisi dalam Code.gs. Tab "_PERMOHONAN_V1" dijana
-       automatik pada hantaran pertama (jangan guna tab app lama).
-    5. PIN admin lalai: 202020. PIN disemak DI SERVER pada setiap
-       tindakan admin (listAll, getRoz, uploadHasil,
-       deleteSubmission, tukarPin). PIN baharu disimpan dalam
-       ScriptProperties (kunci ARC1_PIN).
-
-DEPLOY APP (GitHub Pages)
--------------------------
-  Muat naik / ganti fail ini di repo (ganti v1.2.1):
-    index.html, sw.js, manifest.json, ikon.svg
-  Code.gs hanya jika v1.0/v1.1 belum deploy (lihat atas).
-  Cache PWA baharu: arc-relief-v1-2-2 (pelayar akan ambil versi
-  baharu automatik; jika masih nampak v1.2.1, tutup tab dan buka
-  semula, atau Clear Site Data).
-  AMARAN: repo ini (milokopi01/ASC-ROX) juga hos app lama v4.13 —
-  deploy v1.2.2 akan GANTIKAN app lama di GitHub Pages. Itu dijangka
-  hanya jika Naim sudah putuskan v1.2.2 ganti v4.13.
-
-MOD DEMO (URL kosong)
---------------------
-  Jika baris 5 index.html dikosongkan (WEB_APP_URL = ""), app
-  masuk Mod Demo: semua permohonan disimpan dalam localStorage
-  pelayar ini sahaja (kunci "arc_demo_permohonan"). PIN Demo
-  tetap 202020. Nota: localStorage terhad ~5MB. Mod Demo sesuai
-  untuk ujian sahaja.
-
-YANG DITOLAK APP (mesej Bahasa Melayu yang jelas)
--------------------------------------------------
-  * Fail bukan .roz aSc (tiada penanda #1166/#1167).
-  * Fail .roz tiada guru/subjek/kelas langsung yang dapat dihurai.
-  * Fail .roz 0 guru — SEKAT SEPENUHNYA di aliran utama dan Portal
-    (alasan: aSc tolak main.spl tanpa guru, disahkan 7/12/2026 —
-    "substitution data were damaged").
-  * Tarikh Mula tahun 1993 atau luar 2000–2100.
-  * Tarikh mula tidak sah (cth 31/2, atau 29/2 bukan tahun lompat).
-  * Fail bukan main.spl (kepala bukan 149/365) — laluan kedua.
-  * Templat kosong 1/1/1993 — laluan kedua.
-  * Templat SK SELAMA untuk sekolah selain SK SELAMA — laluan kedua.
-  * Mod A: main.spl yang dijana berbeza dari fail asal seller (ff42)
-    di luar bait tarikh dan medan nama — DISEKAT, tiada fail diserahkan.
-
-AMARAN JUJUR — BACA SEBELUM GUNA
----------------------------------
-  1. Sasaran Mod A ialah fail ASAL SELLER main-ff42f50e.spl (44,304
-     bait, SHA ff42f50e…) — binaan app kini SAMA BAIK dengannya
-     (0 bait berbeza, 1/12/2026). Fail berfungsi main-d0ecc4ad.spl
-     berbeza dari seller asal 2,851 bait (1 @ offset 8 + 2,850
-     sel 6 dalam blok guru) — dan TETAP berfungsi dalam aSc
-     (Naim sahkan relief jalan pada 7/12/2026). Sel 6 soal
-     kesetiaan data, bukan sah/tidak sah. Dua soalan masih
-     TERBUKA (FORMAT.md §13): peraturan pengecualian 3 guru
-     tanpa sel 6, dan maksud int32[2] (34 vs 6 vs 289).
-  2. Mod B (.roz sekolah lain): dibina oleh laluan kod yang sama
-     dan disahkan dari segi struktur (kepala, tarikh, kiraan, ekor),
-     tetapi BELUM PERNAH diuji dalam aSc — hanya .roz SK SELAMA
-     ada di sini. Uji dalam aSc Substitution dahulu sebelum guna
-     untuk relief sebenar.
-  3. Fail Jun "SK SELAMA JUN MASUK 7.40 rehat 20 kosong.roz"
-     mengandungi 0 guru langsung — dan aSc SUDAH MENOLAK main.spl
-     Jun v4.11 pada 7/12/2026 ("Your substitution data were
-     damaged. The software will start with empty database.").
-     Binaan Jun kini sama bait dengan rujukan v4.11, tetapi itu
-     TIDAK bermakna ia boleh diserahkan — app v1.2 SEKAT fail
-     0 guru sepenuhnya (aliran utama + Portal). Ujian unit pembina
-     Jun dikekalkan sebagai bukti ketepatan pembina SAHAJA.
-  4. Nama fail tersimpan mengikut format seller (peraturan v4.11):
-       .roz : "<NAMA PENDEK> <TAHUN SASARAN>.roz" (cth "SK SELAMA 2026.roz")
-       .rox : "<CAPMASA UNIX>_<NAMA PENDEK> <TAHUN SASARAN>.rox"
-              (cth "1796574773_SK SELAMA 2026.rox")
-     Cap masa .rox dijana dari masa semasa (bukan cap masa seller).
-     Tahun = tahun Tarikh Mula sasaran (bukan tahun asal .roz).
-     Fail main.spl yang dimuat turun mengekalkan nama "main.spl".
-  5. App ini TIDAK menyimpan kata laluan atau PIN dalam kod app
-     (PIN hanya dalam Code.gs sebagai PIN_LALAI + ScriptProperties).
-     Jangan kongsi Code.gs secara awam.
-
-FAIL DALAM FOLDER INI
---------------------
-  index.html     — app satu fail (UI + pembina + tampal-tarikh)
-  Code.gs        — backend Google Apps Script (SAMA seperti v1.0/v1.1/v1.2/v1.2.1 — jangan deploy semula)
-  sw.js          — service worker, cache "arc-relief-v1-2-2"
-  manifest.json  — manifest PWA "Penukar Relief aSc"
-  ikon.svg       — ikon app
-  FORMAT.md      — peta format lengkap + bukti kiraan bait
+Kandungan zip:
+  index.html     — app PWA satu fail (URL backend pada BARIS 5)
+  Code.gs        — backend Google Apps Script (Sheet + Drive)
+  manifest.json  — info PWA (install)
+  sw.js          — service worker (offline, cache ste-v4-12)
   BACA-SAYA.txt  — fail ini
-  _test/         — ujian jsdom (lihat _test/ujian-arc3.cjs)
-  _audit/        — prototaip Python kajian format (prototip_python.py),
-                   skrip bina index.html (build_v12.py), fail rujukan
-                   Jun v4.11 (rujukan_jun411/)
+  _test/test.js  — ujian jsdom (243 semakan, lulus)
+  _test/cdp_download_test.js — ujian muat turun Chromium sebenar (30 semakan, lulus)
 
-UJIAN
------
-  Ujian jsdom dalam _test/ mengesahkan bait demi bait:
-  SK SELAMA 1/12/2026 = SAMA BAIK fail asal seller ff42 (0 bait
-  berbeza); vs d0ec = tepat 2,851 bait berbeza (termasuk @8);
-  grid: 15 guru tepat 190 sel 6, 3 guru 0 sel 6, sel 2 kekal 55,
-  grid .roz 17 kelompok @257798, int32[2] Mod A = 34 / Mod B = 6;
-  7/12/2026 vs ff42 = tepat 1 bait @ offset 20; .rox = SAMA BAIK 2579c548;
-  Jun 7/12/2026 = SAMA BAIK rujukan v4.11 (main.spl 18,302 bait,
-  SHA 81eb7c68…; .rox 337,459 bait, SHA 8f3f1f2d…) — sebagai ujian
-  unit PEMBINA sahaja (aSc menolak fail itu; aliran menyekatnya);
-  sekatan 0 guru diuji di peringkat aliran utama + Portal (submit
-  dan Generate); tolak fail bukan-.roz; tampal-tarikh spot check;
-  Portal mock (hantar .roz -> Jana pembina -> ZIP sama bait; PIN
-  salah ditolak).
-  Jalankan DUA KALI: node _test/ujian-arc3.cjs — 126/126 lulus
-  dua kali (7/12/2026).
-  (JANGAN uji dengan URL live sebenar — ujian guna mock sahaja.)
-  Audit Chromium sebenar (_test/audit-cdp.cjs, puppeteer-core):
-  muat naik .roz sebenar -> Jana -> muat turun ZIP sebenar
-  (main.spl 44,304 bait, 7/12/2026, int32[2]=34, beza vs ff42
-  hanya @20 + digit cap masa; .rox SAMA BAIK seller) + sekatan
-  Jun di DOM — 17/17 lulus.
+--------------------------------------------------------------------
+BARU v4.12 — BETULKAN PIN LIVE (screenshot Naim 7/12 16:40)
+--------------------------------------------------------------------
+Gejala: log masuk PIN 202020 BERJAYA (panel admin terpapar),
+tetapi senarai permohonan gagal "Could not load submissions:
+Wrong PIN". PIN tu betul — ini pepijat kod, bukan PIN salah.
+Punca: adminLogin() simpan DUA benda — ste_admin="1" (bendera
+log masuk) dan ste_pin="202020" (PIN sebenar). Tetapi listAll()
+hantar ste_admin ("1") sebagai PIN; backend banding "1" dengan
+"202020" lalu tolak. v4.12: listAll() hantar ste_pin. Ujian
+regresi §18 (mock backend live) buktikan: kod lama gagal 3/3
+semakan (ralat "Wrong PIN" dipaparkan), kod baharu lulus 243/243.
+
+--------------------------------------------------------------------
+KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
+--------------------------------------------------------------------
+Link awam muse.ai jalankan app dalam iframe sandbox yang MENYEKAT
+muat turun blob — butang Download tunjuk mesej "Memuat turun…"
+tetapi fail tidak sampai ke komputer (disahkan ujian live
+2026-12-07: Generate + simpan data lulus, download gagal).
+Itu had persekitaran hosting, bukan pepijat kod — tiada baiki
+kod boleh melepasi sekatan itu selagi app duduk di link muse.ai.
+
+GitHub Pages ialah hosting biasa (halaman penuh, bukan iframe
+sandbox) — di sana pautan muat turun <a> berfungsi seperti
+biasa dan fail sampai ke folder Downloads. Sebab itu pakej ini
+disediakan: deploy fail-fail ini ke GitHub Pages.
+
+--------------------------------------------------------------------
+APA YANG BERUBAH DALAM v4 (berbanding v2)
+--------------------------------------------------------------------
+v4.11 — NAMA FAIL TERSIMPAN IKUT FORMAT SELLER (audit bait demi bait):
+Audit v4.11 banding keluaran app dengan fail seller yang berfungsi dan
+jumpa SATU-SATUNYA beza: nama fail tersimpan. App lama guna nama fail .roz
+yang dihantar ("SK_SELAMA_2026.roz" / "SK_SELAMA_2026.rox"); seller guna
+nama dari KANDUNGAN .roz — .roz "<PENDIK> <TAHUN>.roz" ("SK SELAMA
+2026.roz"), .rox "<CAPMASA>_<PENDIK> <TAHUN>.rox" ("1796574773_SK SELAMA
+2026.rox"). "1796574773" itu cap masa Unix penjanaan seller (7 Dis 2026
+00:32 MYT). v4.11 terbit nama pendek dari corak "|<NAMA> - KELAS;" dalam
+.roz dan guna cap masa semasa; dengan cap masa seller, keluaran app SAMA
+BAIK (SHA d0ecc4ad…) dengan fail berfungsi — .rox pula sudah lama sama baik
+(SHA 2579c548…). Fail 2026 7/12/2026 v4.11 berbeza dari fail yang Naim
+sahkan berfungsi hanya pada 6 digit cap masa dalam nama .rox. Ujian:
+237/237 jsdom + 30/30 CDP. Code.gs kekal v4.4 — jangan deploy semula.
+v4.10 — BETULKAN ekor Mod B (punca aSc "substitution data were damaged"):
+v4.9 guna templat kosong[1761:] (seksyen laporan SAHAJA) sebagai ekor Mod B.
+aSc baca 4 bait pertama ekor ("Unfo") sebagai i32 bilangan rekod sebab
+(~1.9 bilion) lalu gagal hurai fail — itulah mesej "damaged" yang Naim
+nampak. v4.10 guna ekor PENUH templat kosong (blank[307:]: [i32=0] +
+pra-laporan 1,454 bait + laporan) — fail Jun kini 18,343 bait dengan ekor
+yang aSc boleh hurai (i32 pertama ekor = 0). Mod A (SK SELAMA) TIDAK
+terjejas — fail 2026 v4.10 SHA sama tepat dengan v4.9 (421e0745…).
+TARIKH TAMAT TEMPOH: main.spl meliputi 365 hari dari Tarikh Mula
+(int32[1]=365 dalam kepala; mula @20/24/28; tamat = mula + 364 hari).
+.rox TIADA tarikh tamat — hanya label tahun teks #1167. Jadi kawal tarikh
+tamat dengan tetapkan Tarikh Mula Relief (cth mula 7/12/2026 -> tamat
+6/12/2027; mula 1/1/2027 -> tamat 31/12/2027). Ujian: 230/230 jsdom
+(+2 semakan baharu: ekor Mod B i32=0 + 'Unfortunately' @3323) + 29/29 CDP.
+Code.gs kekal v4.4 — tiada perubahan backend, jangan deploy semula kalau
+v4.4 sudah deploy.
+PERINGATAN JUJUR: fail Jun masih 0 guru — .roz Jun memang TIADA rekod guru
+(disahkan: penanda GURU; ×0, tiada nama orang BINTI/BIN dalam fail, cuma
+label seksyen "Teachers" kosong). Fail Jun yang dibetulkan ekornya kini
+berstruktur sah, tetapi sama ada aSc terima fail 0 guru masih perlu diuji
+Naim dalam aSc.
+v4.9 — PENJANA main.spl PENUH dari .roz (tiada lagi main.spl kosong untuk kebanyakan sekolah):
+Generate kini BINA main.spl PENUH terus dari fail .roz yang dihantar — app hurai
+.roz itu (guru, subjek, kelas, bilik, nama sekolah, label tahun), kemudian bina
+main.spl baharu mengikut format aSc yang sudah dikaji bait demi bait. Bukti:
+bina semula dari SK_SELAMA_2026.roz (1/12/2026) hasilkan fail SAMA BAIK dengan
+fail berfungsi main-d0ecc4ad.spl yang Naim sendiri sahkan boleh guna relief
+dalam aSc — 44,304 bait, 0 bait berbeza (bila nama fail tersimpan sama). Untuk
+tarikh mula 7/12/2026 pula, fail yang dibina SAMA BAIK dengan ZIP 07:45 yang
+Naim sahkan berfungsi — hanya 1 bait berbeza (hari 1 -> 7 @ offset 20).
+Mod A (guru .roz sama tepat dengan set seller): ekor seller penuh dipakai.
+Mod B (sekolah lain): jadual dari .roz + ekor templat kosong — fail ada data
+jadual sekolah itu (subjek/kelas/bilik), cuma tanpa rekod AJ1 seller. Kalau
+.roz tidak dapat dihurai langsung (cth fail palsu), app jatuh ke laluan lama:
+templat kosong/pustaka + amaran kuning (tiada yang berubah di situ). Nama
+.rox kini ikut nama fail .roz yang dihantar (cth SK_SELAMA_2026.roz ->
+SK_SELAMA_2026.rox) dan nama .roz itu sendiri disimpan dalam main.spl.
+Pustaka Templat kekal sebagai sandaran + untuk kemas kini automatik
+permohonan yang ada amaran. Ujian: 228/228 jsdom + 29/29 CDP (termasuk
+semakan penjana §17: parseRoz 18/25/17/11 + bina semula byte-identical).
+Code.gs kekal v4.4 — tiada perubahan backend, jangan deploy semula kalau
+v4.4 sudah deploy.
+PERINGATAN JUJUR: Mod B (sekolah lain) dan fail Jun (0 guru — rekod guru
+dalam .roz Jun tidak dijumpai lagi) BELUM diuji dalam aSc. Fail Jun yang
+dibina (16,889 bait, ada subjek/kelas/bilik + PPKI 6 EXORA) disertakan
+sebagai ujian — Naim perlu buka dalam aSc dan lapor apa yang jadi.
+v4.8 — Daftar templat -> permohonan sedia ada dikemas kini automatik:
+Dalam v4.7, permohonan yang sudah "Ready" dengan main.spl kosong kekal
+begitu selagi admin tidak tekan Generate semula satu demi satu — pengguna
+boleh termuat turun ZIP lama yang ada main.spl kosong. v4.8: sebaik saja
+admin daftarkan templat penuh sesebuah sekolah, app kemas kini AUTOMATIK
+semua permohonan sekolah itu yang masih guna main.spl kosong (Generate
+semula di latar, senyap) — ZIP pengguna terus ada main.spl BAHARU (fail
+penuh) + .rox terkini, tanpa admin perlu buat apa-apa lagi. Fail main.spl
+kosong lama dalam Drive diabaikan sahaja (Sheet sentiasa tunjuk ke fail
+terkini). Ujian: 198/198 jsdom + 29/29 CDP (termasuk aliran daftar
+templat -> kemas kini automatik dalam Chromium sebenar).
+v4.7 — SEJAGAT: Pustaka Templat Sekolah (semua sekolah satu dunia):
+v4.6 SILAP dari segi hala tuju: ia benamkan main.spl PENUH SK SELAMA
+sebagai templat terbina dalam — betul untuk SK SELAMA sahaja, salah untuk
+semua sekolah lain (mereka akan terima data SK SELAMA, dan Generate pula
+menolak permohonan mereka). v4.7 betulkan: templat terbina dalam kembali
+KOSONG (neutral, 16,781 bait, 1/1/1993) supaya tiada sekolah terima data
+sekolah lain. Setiap sekolah daftarkan main.spl PENUHnya SEKALI dalam
+Settings → Pustaka Templat (disimpan dalam IndexedDB, ikut nama .roz
+tersimpan dalam fail itu). Generate pilih templat yang sepadan dengan
+sekolah permohonan (padanan dinormalkan); kalau tiada templat sekolah itu,
+Generate TETAP jalan — main.spl bertarikh dari templat kosong + .rox yang
+betul — cuma main.spl itu tiada data jadual, dan amaran kuning dipaparkan
+pada kad permohonan + toast supaya admin daftarkan templat penuh sekolah
+itu. Templat tersuai lama (satu fail, v4.5/v4.6) dipindah automatik ke
+pustaka bila app dibuka. Amaran turut disimpan ke Sheet (lajur 15
+'Amaran Templat', Code.gs v4.4 — deploy semula sebagai New version).
+Ujian: 186/186 jsdom + 25/25 CDP (muat turun sebenar Chromium).
+v4.6 — Templat PENUH terbina dalam (fail janaan boleh guna relief):
+PUNCA fail janaan lama tidak berfungsi dalam aSc: main.spl dijana dari
+templat KOSONG (16,781 bait) — cuma ada tarikh, tiada data jadual dan
+tiada rujukan .rox, jadi aSc tiada jadual untuk direliefkan. v4.6 benamkan
+main.spl PENUH SK SELAMA (44,304 bait — fail berfungsi Naim sendiri,
+tarikh asal 1/12/2026) sebagai templat terbina dalam. Generate kini tulis
+Tarikh Mula ke dalam fail penuh itu (untuk 1/12/2028, hanya 1 bait berubah:
+tahun 2026 -> 2028 @ offset 28) — data jadual kekal. Nama .rox pula ikut
+nama tersimpan dalam templat ("1796574773_SK SELAMA 2026.rox") — barulah
+aSc jumpa jadual itu. Pemilihan templat: templat tersuai dahulu (kalau
+nama .roz-nya sepadan), kemudian templat terbina dalam (SK SELAMA);
+padanan dinormalkan ("SK_SELAMA_2026.roz" sepadan "SK SELAMA 2026.roz").
+Kalau sekolah TIDAK sepadan dengan mana-mana templat, Generate DITOLAK
+dengan mesej jelas (lebih baik daripada hasilkan fail kosong yang aSc
+tak boleh guna) — admin muat naik main.spl penuh sekolah itu sebagai
+Templat, atau guna Upload manual. Ujian: 160/160 jsdom + 23/23 CDP
+(muat turun sebenar Chromium: main.spl 44,304 bait + .rox nama tersimpan).
+v4.5 — .rox turut bawa tahun pilihan:
+Dalam fail .roz/.rox, satu-satunya tempat tahun wujud ialah
+label teks #1167 -> "2026" (di sebelah nama sekolah #1166).
+Generate kini tukar label itu kepada tahun Tarikh Mula (4
+digit ganti 4 digit — panjang fail tidak berubah; untuk
+SK SELAMA 2026 -> 2028, hanya 1 bait berbeza: digit akhir
+'6' -> '8' @ offset 355474). Kalau label tiada atau bukan
+4 digit, .rox kekal salinan bait-demi-bait .roz asal. Selepas
+Generate, app sahkan label .rox sama dengan tahun sasaran
+(cermin kepada pengesahan main.spl v4.4) — kalau tidak
+sepadan, Generate dibatalkan. Aliran guru tidak berubah:
+hantar .roz SAHAJA, admin Generate, guru muat turun ZIP.
+v4.4 — Satu tarikh mula + ZIP + pengawal 1993:
+Admin hanya set Tarikh Mula Relief (lalai hari ini) — Tarikh
+Akhir automatik mula + 364 hari (365 hari), tiada lagi medan
+tarikh akhir. Guru muat turun SATU ZIP (main.spl + .rox)
+dengan satu butang "Muat Turun ZIP"; pautan fail satu demi
+satu kekal. SIASATAN 1993: aliran Generate PENUH diuji dalam
+pelayar sebenar atas kod deploy — set tarikh hari ini DAN
+tanpa sentuh tarikh, kedua-duanya hasilkan main.spl tahun
+2026 (bukan 1993). Fail 1993 yang Naim nampak ialah templat
+kosong mentah itu sendiri (templat simpan 1/1/1993) — bukan
+fail janaan. Pengawal baharu: selepas Generate, app sahkan
+bait demi bait tarikh tertulis (kalau masih 1993, Generate
+dibatalkan); Upload manual TOLAK fail .spl templat kosong
+(1/1/1993); bahagian Templat kini papar tarikh asal templat.
+.rox kekal salinan bait-demi-bait .roz (SHA disahkan).
+v4.3 — Rekaan baharu (CSS sahaja, tiada perubahan fungsi):
+Hero jadi jalur gradien navy-biru dengan corak titik, butang
+utama gradien biru-cyan dengan bayang, kad langkah dengan
+lencana nombor gradien + angkat bila hover, kad statistik
+dengan jalur warna atas (biru/hijau/amber) + nombor berwarna,
+header putih kaca, butang/input/modal dengan bayang lembut.
+Disemak visual sebenar (Chromium: desktop 1280px + telefon
+390px). NOTA: nombor kad statistik pertama pernah hilang
+(warna putih warisan hero) — dibaiki dalam v4.3 (nombor biru).
+v4.2 — Tarikh Mula/Akhir Relief (ganti Tahun Lanjutan v4.1):
+Admin kini tetapkan Tarikh Mula dan Tarikh Akhir relief dalam
+Settings. Tarikh mula ditulis ke kepala main.spl (hari @20,
+bulan @24, tahun @28); fail meliputi jadual 365 hari dari
+tarikh mula, jadi tarikh akhir mesti dalam 365 hari itu
+(disahkan — akhir sebelum mula atau lebih 365 hari ditolak).
+Lalai: mula = hari ini (dikesan automatik), akhir = mula +
+364 hari. Butang "Hari ini" kembalikan ke hari ini. Tempoh
+yang dipilih disimpan pada setiap permohonan (ditunjuk di
+kad permohonan + 2 lajur baharu dalam Sheet SUBMISSIONS).
+v4.1 — Tahun semasa dikesan automatik: Tahun Lanjutan kini lalai
+kepada tahun kalendar semasa dari tarikh peranti (bukan lagi
+2027 tetap). Admin masih boleh ubah tahun itu (1900–9999) dan
+simpanan admin mengatasi nilai auto. Butang "Tahun semasa" di
+Settings kembalikan tahun ke tahun semasa dan simpan.
+1. Tarikh Mula/Akhir Relief: ganti Tahun Lanjutan. Mula
+   ditulis ke main.spl sebagai hari @20, bulan @24, tahun
+   @28 (cth mula 1 Dis 2028 → 1/12/2028; hanya bait 24 dan
+   28 berubah dari templat kosong).
+2. Baiki "ketikan Generate ditelan": handler 'change' medan
+   tarikh kini HANYA simpan tarikh + kemas kini nota penjana
+   — ia tidak lagi membina semula senarai admin. Semua
+   tindakan admin (Generate, Upload, Delete, muat turun)
+   lalu SATU pendengar klik pada bekas senarai yang stabil,
+   jadi klik tidak hilang bila senarai dilukis semula. Ubah
+   tarikh lepas tu terus tekan Generate pun jalan. (Nota:
+   ubah satu tarikh tidak pernah "melantun" balik — akhir
+   diselaraskan automatik supaya tempoh kekal sah.)
+3. Muat turun: setiap kawalan muat turun kini elemen <a> sebenar
+   dengan href blob: + atribut download (klik natif, bukan
+   a.click() sintetik), dengan pautan "Open in new tab" untuk
+   setiap fail, dan toast "Memuat turun <fail>…" pada setiap
+   ketikan. URL blob dicache dan tidak ditarik balik selagi fail
+   tersenarai (pepijat v4 Space: "Open in new tab" main.spl buka
+   tab kosong kerana URL ditarik balik terlalu awal).
+4. Storan demo: localStorage -> IndexedDB (ste_db_v4). Permohonan
+   + fail disimpan sebagai binari dan kekal selepas refresh.
+   NOTA: data v2 dalam pelayar (localStorage) TIDAK dibawa ke v4
+   — permohonan lama perlu dihantar semula sekali sahaja.
+5. PIN admin kekal 202020. Templat main.spl terbina dalam tidak
+   berubah (16,781 bait, SHA-256 e78a0c03…). .rox kekal salinan
+   bait-demi-bait .roz. Aliran Upload manual seller dikekalkan.
+
+--------------------------------------------------------------------
+1A) KENAPA FAIL JANAAN LAMA TIDAK SAMA DENGAN FAIL YANG BERFUNGSI
+    (KAJIAN 2026-12-07 — fail main-d0ecc4ad.spl Naim)
+    [SEJARAH — v4.9 SUDAH SELESAIKAN INI, baca di bawah]
+--------------------------------------------------------------------
+Fail yang berfungsi (main-d0ecc4ad.spl, 44,304 bait) = fail
+PENUH seller (tahun 2026, mula 1 Dis 2026) — bezanya hanya
+~2,850 medan bernilai 6 yang dikosongkan (0) + satu kiraan
+34 -> 6; ia masih ada SEMUA data jadual (guru, kelas, bilik,
+subjek) dan nama fail .rox yang dipaut.
+
+Fail janaan portal LAMA (16,781 bait) = templat KOSONG + tarikh —
+ia TIADA sebarang data jadual dan TIADA nama fail .roz/.rox
+langsung di dalamnya. Sebab itu bila dibuka dalam aSc ia
+dokumen kosong (dan aSc tanya tahun akademik dengan senarai
+yang had 2025). Itu bukan pepijat tetapan — templat kosong
+memang tidak ada data untuk diimport.
+
+PENYELESAIAN v4.9 (BUKAN lagi templat): app kini BINA main.spl
+PENUH dari .roz itu sendiri — hurai guru/subjek/kelas/bilik
+dari .roz, bina jadual dalam format aSc. Bukti round-trip:
+SK_SELAMA_2026.roz -> main.spl 44,304 bait SAMA BAIK dengan
+fail berfungsi (0 bait berbeza bila nama tersimpan sama);
+7/12/2026 -> SAMA BAIK dengan ZIP yang Naim sahkan berfungsi
+(hanya hari 1 -> 7). Jadi permohonan SK SELAMA kini terus
+dapat fail penuh TANPA perlu daftar templat. Templat pustaka
+kekal sebagai sandaran (bila .roz tidak dapat dihurai) dan
+untuk kemas kini automatik permohonan yang ada amaran.
+
+--------------------------------------------------------------------
+1) APA YANG SELLER BUAT (KAJIAN 2026-12-07 — BUKTI FAIL)
+--------------------------------------------------------------------
+Dibandingkan fail seller dengan fail asal Naim:
+- 1796574773_SK_SELAMA_2026.rox vs SK_SELAMA_2026.roz:
+  SAIZ SAMA (402,017 bait), SHA-256 SAMA, 0 BAIT BERBEZA.
+  => .rox seller = salinan bait-demi-bait .roz asal, cuma nama
+     ditukar .roz -> .rox. Tahun TIDAK diubah dalam .roz.
+- main-ff42f50e.spl (44,304 bait) vs main.spl templat (16,781):
+  Fail seller dibina oleh aSc sendiri — ia mengandungi data
+  jadual yang diimport (guru, kelas PPKI 1 SAGA / 3 WIRA /
+  5 EXORA, bilik, subjek), dan TAHUN pada:
+     int32 pada offset bait 28 = 2026
+     (templat kosong: 1993 pada offset yang sama — dan itu
+     satu-satunya kemunculan nilai itu dalam setiap fail).
+  => Tahun extension hidup dalam main.spl (offset 28),
+     BUKAN dalam .roz.
+
+PEMBETULAN: Zip v1 saya sebelum ini (SK_SELAMA_2027.rox)
+mengubah 1 bait tahun dalam .roz — itu BUKAN cara seller.
+JANGAN guna fail .rox v1 itu; cara betul ialah .rox = salinan
+asal (seperti yang portal ini jana automatik).
+
+--------------------------------------------------------------------
+2) CARA AUTO-GENERATE BEKERJA (v4.9)
+--------------------------------------------------------------------
+Admin > Settings:
+  - Tarikh Mula Relief SAHAJA (lalai hari ini). Tarikh Akhir
+    automatik = mula + 364 hari (fail meliputi 365 hari dari
+    tarikh mula) dan dipaparkan — tiada lagi medan tarikh
+    akhir. Disimpan dalam pelayar admin.
+  - Pustaka Templat Sekolah (sandaran): templat terbina dalam
+    ialah main.spl KOSONG (neutral; tarikh asalnya 1/1/1993
+    dipaparkan). Pustaka dipakai HANYA bila penjana tidak
+    dapat bina main.spl dari .roz (cth fail .roz rosak/palsu)
+    — ketika itu Generate jatuh ke laluan lama: templat yang
+    sepadan (pustaka) atau templat kosong + amaran kuning pada
+    kad permohonan. Sebaik templat penuh sekolah itu
+    didaftarkan, permohonan sedia ada yang masih guna main.spl
+    kosong dikemas kini automatik (v4.8).
+
+Admin > mana-mana permohonan > "Generate .rox + main.spl":
+  1. PENJANA (v4.9): app hurai fail .roz (guru, subjek, kelas,
+     bilik, nama sekolah, label tahun #1167), kemudian BINA
+     main.spl PENUH mengikut format aSc: kepala (hari @20,
+     bulan @24, tahun @28 = Tarikh Mula Relief) + jadual
+     guru/subjek/kelas/bilik dari .roz + ekor (Mod A: ekor
+     seller penuh bila set guru sama tepat dengan SK SELAMA;
+     Mod B: ekor templat kosong untuk sekolah lain).
+     Nama .rox = nama fail .roz dengan .roz -> .rox, dan nama
+     .roz itu disimpan dalam main.spl — aSc pautkan keduanya.
+     Toast beritahu mod + bilangan entiti (cth "main.spl penuh
+     dibina dari .roz (18 guru, 25 subjek, 17 kelas, 11 bilik)").
+  2. .rox = salinan fail .roz pelanggan + label tahun #1167
+     ditukar kepada tahun Tarikh Mula (cth "2026" -> "2028";
+     hanya digit yang berbeza berubah — fail kekal saiz asal).
+     Selain label itu, .rox TIDAK diubah langsung — app TIDAK
+     PERNAH sentuh kandungan jadual. Kalau .roz tiada label
+     tahun, .rox kekal salinan bait-demi-bait. Label tahun
+     .rox disahkan sama dengan tahun sasaran (kalau tidak
+     sepadan, Generate dibatalkan).
+  3. Kalau penjana GAGAL (cth .roz tidak dapat dihurai):
+     app jatuh ke laluan templat lama (pustaka / templat
+     kosong) + Tarikh Mula ditulis ke kepala + amaran kuning
+     pada kad permohonan dan disimpan ke Sheet (lajur 'Amaran
+     Templat'). SELEPAS itu app sahkan sekali lagi bait demi
+     bait bahawa tarikh itu betul-betul tertulis — kalau tahun
+     masih 1993, Generate dibatalkan dan tiada fail disimpan.
+  4. ZIP dibina (main.spl + .rox, kaedah STORE + CRC32) dan
+     disimpan bersama fail-fail itu; status jadi "Ready" —
+     guru muat turun SATU ZIP dari My Submissions (butang
+     "Muat Turun ZIP"); pautan main.spl dan .rox satu demi
+     satu kekal di bawahnya.
+  5. Upload manual kini TOLAK fail .spl templat kosong
+     (1 Jan 1993) dengan mesej jelas — fail itu bukan fail
+     janaan.
+
+JUJUR: main.spl Mod A (SK SELAMA) disahkan round-trip
+byte-identical dengan fail berfungsi dan fail 7/12/2026 yang
+Naim sahkan dalam aSc. Main.spl Mod B (sekolah lain — termasuk
+fail Jun) ada data jadual sekolah itu dari .roz, dan ekornya kini
+berstruktur sah (v4.10), TETAPI belum pernah dibuka dalam aSc —
+mungkin aSc terima, mungkin ada ralat yang perlu dibetulkan. Fail
+Jun pula ada 0 guru (.roz Jun memang tiada rekod guru — disahkan
+tiada nama orang dalam fail itu langsung). Uji fail Mod B / Jun
+dalam aSc dan lapor mesej ralatnya.
+
+JUJUR (tarikh jauh): tarikh mula 2028/2099/3000 BELUM pernah
+diuji dalam aSc — aSc rasminya guna satu fail Substitution
+untuk satu tahun persekolahan (365 hari). Kalau aSc tolak
+fail tarikh jauh, guna tarikh semasa dan lanjutkan setiap
+tahun melalui portal.
+
+PERINGATAN NAMA FAIL: main.spl menyimpan nama fail .rox di
+dalamnya. Guru MESTI muat turun .rox dengan nama yang sama
+tepat — jangan tukar nama fail itu.
+
+--------------------------------------------------------------------
+3) DEPLOY PENUH (GURU ↔ ADMIN MERENTAS PERANTI)
+--------------------------------------------------------------------
+A. Backend — WAJIB deploy semula sebagai New version
+   (Code.gs kini v4.3: lajur ZIP baharu + simpan fail ZIP):
+   Jika sudah deploy v4.2, deploy semula Code.gs ini sebagai
+   New version (URL kekal sama) — kalau tidak, butang ZIP
+   dalam mod live tidak ada fail ZIP untuk dimuat turun.
+   1. Sheet dan folder Drive SUDAH ditetapkan dalam Code.gs
+      BARIS 5–6 (Sheet ID + folder Drive "ASC-ROX") — tidak
+      perlu buat Sheet baharu.
+   2. Buka https://script.google.com > New project (atau dalam
+      Sheet itu: Extensions > Apps Script) > padam kod lama >
+      tampal Code.gs ini.
+   3. Deploy > New deployment > Web app. Execute as: Me.
+      Who has access: Anyone.
+   4. Salin URL Web App (/exec).
+   Nota: Code.gs ini sudah ada action getRoz (admin ambil semula
+   fail .roz dari Drive untuk Generate) + lajur 'Tarikh
+   Mula/Akhir Relief' + lajur 'ZIP URL' (kolum 14) dalam Sheet
+   SUBMISSIONS (kepala ditambah automatik pada helaian lama bila
+   backend pertama kali jalan). Deploy semula sebagai New
+   version dengan Code.gs ini (URL kekal sama).
+
+B. App (GitHub Pages — WAJIB untuk muat turun berfungsi):
+   1. Buat repo GitHub baharu (cth school-timetable-extension).
+   2. Muat naik index.html + manifest.json + sw.js ke repo.
+   3. Settings > Pages > Branch: main, Folder: / (root) >
+      Save. Tunggu 1–2 minit.
+   4. Buka index.html, tampal URL Web App pada BARIS 5:
+      const WEB_APP_URL = "https://script.google.com/macros/s/.../exec";
+      (Kosongkan = Mod Demo: data hanya dalam pelayar itu.)
+   5. Muat naik semula index.html yang sudah diisi URL itu.
+   6. Buka link GitHub Pages (https://<nama>.github.io/<repo>/).
+      Paparan atas akan tunjuk "Connected" bila backend betul.
+
+C. Semak:
+   1. Guru: Submit Request > Kod Sekolah (cth ABC1234),
+      Nama Pendek (cth SKAS), fail .roz (maks 10 MB) > Submit.
+   2. Admin: tab Admin > PIN 202020 > Settings > tetapkan
+      Tarikh Mula/Akhir Relief (cth 1 Dis 2028 – 30 Nov 2029)
+      > Simpan Tarikh.
+   3. Admin: pada permohonan > TERUS tekan
+      "Generate .rox + main.spl" > status jadi Ready.
+   4. Guru: My Submissions > kod sekolah > tekan Download
+      main.spl dan .rox — fail mesti sampai ke folder
+      Downloads komputer/telefon.
+   5. Uji dalam aSc: buka .rox dalam aSc TimeTables (data
+      lengkap), buka main.spl dalam aSc Substitution.
+   6. Refresh page: permohonan Ready mesti kekal (IndexedDB).
+
+--------------------------------------------------------------------
+4) PIN ADMIN
+--------------------------------------------------------------------
+PIN lalai v4: 202020 (sama untuk Mod Demo dan deploy).
+Tukar selepas log masuk: Admin > Settings > Change PIN.
+Dalam versi deploy, PIN disimpan dalam Script Properties (ADMIN_PIN).
+NOTA: PIN dipaparkan pada kad log masuk admin itu sendiri —
+tukar PIN selepas deploy jika tidak mahu orang lain nampak.
+
+--------------------------------------------------------------------
+5) HAD
+--------------------------------------------------------------------
+- .roz maks 10 MB.
+- Mod Demo (tanpa URL backend): data hanya dalam pelayar itu
+  (IndexedDB) — guru dan admin mesti guna pelayar/peranti yang
+  sama. Deploy backend untuk kongsi merentas peranti.
+- Tempoh relief: akhir automatik = mula + 364 hari (365
+  hari). Fail main.spl meliputi 365 hari dari tarikh mula.
+- Setiap sekolah hanya nampak permohonannya sendiri dengan
+  memasukkan kod sekolahnya di My Submissions.
+- Data v2 (localStorage) tidak dibawa ke v4 — hantar semula
+  permohonan lama sekali sahaja selepas naik taraf.
+
+--------------------------------------------------------------------
+6) UJIAN (sudah dijalankan 2026-12-07)
+--------------------------------------------------------------------
+node _test/test.js — 136/136 lulus (jsdom + fake-indexeddb):
+hantar .roz sebenar SK_SELAMA_2026 (402,017 bait) → set
+tarikh mula 1 Dis 2028 (akhir automatik 30 Nov 2029) →
+Generate terus (nod butang tidak dibina semula) → main.spl
+16,781 bait int32@20=1, @24=12, @28=2028 (hanya bait 24, 28
+berubah dari templat), .rox label tahun #1167 = "2028"
+(hanya 1 bait berbeza dari .roz asal: digit akhir @355474)
+→ ZIP KBA1008_SKS_Extension.zip (main.spl + .rox, CRC32 sah,
+disahkan sistem 'unzip -t' + 'unzip -p' bebas) → pautan <a>
+blob: + download + toast → refresh simulasi kekal Ready →
+PIN salah ditolak, fail bukan .roz ditolak, upload manual
+lulus (templat kosong 1993 ditolak, main.spl penuh seller
+diterima); unit applyRoxYear (tanpa penanda / nilai bukan
+digit = tidak diubah) + verifyRoxYear lulus.
+v4.2 (13 semakan baharu): dom baharu tunjuk hari ini sebagai
+lalai (mula hari ini, akhir +364 hari), Generate tanpa sentuh
+tarikh tulis hari ini ke kepala main.spl, override tarikh
+mula disimpan, butang "Hari ini" kembalikan ke hari ini, dan
+templat tersuai main.spl PENUH seller (44,304 bait) → Generate
+hasilkan fail penuh (ada "SK SELAMA", tarikh 1/12/2028).
+Perlukan: node + jsdom + fake-indexeddb (lihat _test/test.js).
+
+v4.5 — 2026-12-07 (.rox bawa tahun pilihan; ujian 136/136;
+Code.gs kekal v4.3 — tiada perubahan backend, jangan deploy
+semula kalau v4.3 sudah deploy)
+
+v4.6 — 2026-12-07 (templat PENUH SK SELAMA terbina dalam; nama
+.rox ikut templat; Generate tolak sekolah tak sepadan; ujian
+160/160 jsdom + 23/23 CDP muat turun sebenar; Code.gs kekal
+v4.3 — tiada perubahan backend, jangan deploy semula kalau
+v4.3 sudah deploy)
+
+v4.7 — 2026-12-07 (SEJAGAT: pustaka templat sekolah; templat
+terbina dalam kembali kosong; Generate tidak pernah ditolak
+kerana sekolah; amaran templat pada kad + Sheet; ujian 186/186
+jsdom + 25/25 CDP muat turun sebenar; Code.gs v4.4 — WAJIB
+deploy semula sebagai New version untuk lajur 'Amaran Templat')
+
+v4.10 — 2026-12-07 (betulkan ekor Mod B — punca aSc "damaged"; ujian
+230/230 jsdom + 29/29 CDP; Code.gs kekal v4.4 — tiada perubahan backend,
+jangan deploy semula kalau v4.4 sudah deploy). Semakan baharu §17:
+ekor Jun i32 pertama = 0 (bukan "Unfo") + 'Unfortunately' @3323;
+saiz Jun 18,343. Fail 2026 Mod A SHA tidak berubah (421e0745…).
+
+v4.9 — 2026-12-07 (penjana .roz -> main.spl PENUH; ujian 228/228
+jsdom + 29/29 CDP; Code.gs kekal v4.4 — tiada perubahan backend,
+jangan deploy semula kalau v4.4 sudah deploy). Semakan baharu §17:
+parseRoz SK SELAMA 2026 = 18 guru / 25 subjek / 17 kelas / 11 bilik
+(sepadan tepat dengan jadual seller); bina semula Mod A 1/12/2026
+= SAMA BAIK dengan fail berfungsi d0ecc4ad (kecuali nama .rox 11
+bait — tampal nama seller, 0 bait berbeza); fail Jun Mod B 16,889
+bait (25/17/11, 0 guru, PPKI 6 EXORA); .roz palsu -> penjana
+lempar ralat (laluan sandaran ambil alih). Fail 7/12/2026 yang
+dibina dari .roz = SAMA BAIK dengan ZIP 07:45 yang Naim sahkan
+berfungsi (SHA 421e0745…, hanya hari 1 -> 7).
+
+v4.8 — 2026-12-07 (daftar templat -> permohonan sedia ada
+dikemas kini automatik, ZIP terus ada main.spl baharu + .rox
+terkini; ujian 198/198 jsdom + 29/29 CDP; Code.gs kekal v4.4
+— tiada perubahan backend, jangan deploy semula kalau v4.4
+sudah deploy)
