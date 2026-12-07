@@ -1,5 +1,5 @@
 ====================================================================
-SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.9 (PERCUMA)
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.11 (PERCUMA)
 PAKEJ GITHUB PAGES — HANTAR .roz SAHAJA, APP JANA main.spl + .rox IKUT TARIKH PILIHAN + MUAT TURUN ZIP
 ====================================================================
 App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
@@ -13,10 +13,10 @@ Kandungan zip:
   index.html     — app PWA satu fail (URL backend pada BARIS 5)
   Code.gs        — backend Google Apps Script (Sheet + Drive)
   manifest.json  — info PWA (install)
-  sw.js          — service worker (offline, cache ste-v4-9)
+  sw.js          — service worker (offline, cache ste-v4-11)
   BACA-SAYA.txt  — fail ini
-  _test/test.js  — ujian jsdom (228 semakan, lulus)
-  _test/cdp_download_test.js — ujian muat turun Chromium sebenar (29 semakan, lulus)
+  _test/test.js  — ujian jsdom (237 semakan, lulus)
+  _test/cdp_download_test.js — ujian muat turun Chromium sebenar (30 semakan, lulus)
 
 --------------------------------------------------------------------
 KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
@@ -36,6 +36,40 @@ disediakan: deploy fail-fail ini ke GitHub Pages.
 --------------------------------------------------------------------
 APA YANG BERUBAH DALAM v4 (berbanding v2)
 --------------------------------------------------------------------
+v4.11 — NAMA FAIL TERSIMPAN IKUT FORMAT SELLER (audit bait demi bait):
+Audit v4.11 banding keluaran app dengan fail seller yang berfungsi dan
+jumpa SATU-SATUNYA beza: nama fail tersimpan. App lama guna nama fail .roz
+yang dihantar ("SK_SELAMA_2026.roz" / "SK_SELAMA_2026.rox"); seller guna
+nama dari KANDUNGAN .roz — .roz "<PENDIK> <TAHUN>.roz" ("SK SELAMA
+2026.roz"), .rox "<CAPMASA>_<PENDIK> <TAHUN>.rox" ("1796574773_SK SELAMA
+2026.rox"). "1796574773" itu cap masa Unix penjanaan seller (7 Dis 2026
+00:32 MYT). v4.11 terbit nama pendek dari corak "|<NAMA> - KELAS;" dalam
+.roz dan guna cap masa semasa; dengan cap masa seller, keluaran app SAMA
+BAIK (SHA d0ecc4ad…) dengan fail berfungsi — .rox pula sudah lama sama baik
+(SHA 2579c548…). Fail 2026 7/12/2026 v4.11 berbeza dari fail yang Naim
+sahkan berfungsi hanya pada 6 digit cap masa dalam nama .rox. Ujian:
+237/237 jsdom + 30/30 CDP. Code.gs kekal v4.4 — jangan deploy semula.
+v4.10 — BETULKAN ekor Mod B (punca aSc "substitution data were damaged"):
+v4.9 guna templat kosong[1761:] (seksyen laporan SAHAJA) sebagai ekor Mod B.
+aSc baca 4 bait pertama ekor ("Unfo") sebagai i32 bilangan rekod sebab
+(~1.9 bilion) lalu gagal hurai fail — itulah mesej "damaged" yang Naim
+nampak. v4.10 guna ekor PENUH templat kosong (blank[307:]: [i32=0] +
+pra-laporan 1,454 bait + laporan) — fail Jun kini 18,343 bait dengan ekor
+yang aSc boleh hurai (i32 pertama ekor = 0). Mod A (SK SELAMA) TIDAK
+terjejas — fail 2026 v4.10 SHA sama tepat dengan v4.9 (421e0745…).
+TARIKH TAMAT TEMPOH: main.spl meliputi 365 hari dari Tarikh Mula
+(int32[1]=365 dalam kepala; mula @20/24/28; tamat = mula + 364 hari).
+.rox TIADA tarikh tamat — hanya label tahun teks #1167. Jadi kawal tarikh
+tamat dengan tetapkan Tarikh Mula Relief (cth mula 7/12/2026 -> tamat
+6/12/2027; mula 1/1/2027 -> tamat 31/12/2027). Ujian: 230/230 jsdom
+(+2 semakan baharu: ekor Mod B i32=0 + 'Unfortunately' @3323) + 29/29 CDP.
+Code.gs kekal v4.4 — tiada perubahan backend, jangan deploy semula kalau
+v4.4 sudah deploy.
+PERINGATAN JUJUR: fail Jun masih 0 guru — .roz Jun memang TIADA rekod guru
+(disahkan: penanda GURU; ×0, tiada nama orang BINTI/BIN dalam fail, cuma
+label seksyen "Teachers" kosong). Fail Jun yang dibetulkan ekornya kini
+berstruktur sah, tetapi sama ada aSc terima fail 0 guru masih perlu diuji
+Naim dalam aSc.
 v4.9 — PENJANA main.spl PENUH dari .roz (tiada lagi main.spl kosong untuk kebanyakan sekolah):
 Generate kini BINA main.spl PENUH terus dari fail .roz yang dihantar — app hurai
 .roz itu (guru, subjek, kelas, bilik, nama sekolah, label tahun), kemudian bina
@@ -294,11 +328,12 @@ Admin > mana-mana permohonan > "Generate .rox + main.spl":
 JUJUR: main.spl Mod A (SK SELAMA) disahkan round-trip
 byte-identical dengan fail berfungsi dan fail 7/12/2026 yang
 Naim sahkan dalam aSc. Main.spl Mod B (sekolah lain — termasuk
-fail Jun) ada data jadual sekolah itu dari .roz, TETAPI belum
-pernah dibuka dalam aSc — mungkin aSc terima, mungkin ada
-ralat yang perlu dibetulkan. Fail Jun pula ada 0 guru (rekod
-guru dalam .roz Jun tidak dijumpai — penanda GURU; tiada).
-Uji fail Mod B / Jun dalam aSc dan lapor mesej ralatnya.
+fail Jun) ada data jadual sekolah itu dari .roz, dan ekornya kini
+berstruktur sah (v4.10), TETAPI belum pernah dibuka dalam aSc —
+mungkin aSc terima, mungkin ada ralat yang perlu dibetulkan. Fail
+Jun pula ada 0 guru (.roz Jun memang tiada rekod guru — disahkan
+tiada nama orang dalam fail itu langsung). Uji fail Mod B / Jun
+dalam aSc dan lapor mesej ralatnya.
 
 JUJUR (tarikh jauh): tarikh mula 2028/2099/3000 BELUM pernah
 diuji dalam aSc — aSc rasminya guna satu fail Substitution
@@ -424,6 +459,12 @@ terbina dalam kembali kosong; Generate tidak pernah ditolak
 kerana sekolah; amaran templat pada kad + Sheet; ujian 186/186
 jsdom + 25/25 CDP muat turun sebenar; Code.gs v4.4 — WAJIB
 deploy semula sebagai New version untuk lajur 'Amaran Templat')
+
+v4.10 — 2026-12-07 (betulkan ekor Mod B — punca aSc "damaged"; ujian
+230/230 jsdom + 29/29 CDP; Code.gs kekal v4.4 — tiada perubahan backend,
+jangan deploy semula kalau v4.4 sudah deploy). Semakan baharu §17:
+ekor Jun i32 pertama = 0 (bukan "Unfo") + 'Unfortunately' @3323;
+saiz Jun 18,343. Fail 2026 Mod A SHA tidak berubah (421e0745…).
 
 v4.9 — 2026-12-07 (penjana .roz -> main.spl PENUH; ujian 228/228
 jsdom + 29/29 CDP; Code.gs kekal v4.4 — tiada perubahan backend,

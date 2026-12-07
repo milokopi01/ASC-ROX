@@ -150,7 +150,7 @@ async function main() {
     check("main.spl SAMPAI ke folder Downloads", splLanded);
     if (splLanded) {
       const b = fs.readFileSync(path.join(DL_DIR, "main.spl"));
-      check("main.spl dimuat turun: saiz 44303 (v4.9: penjana Mod A, nama fail ASAL)", b.length === 44303);
+      check("main.spl dimuat turun: saiz 44304 (v4.11: penjana Mod A, nama format seller)", b.length === 44304);
       check("main.spl dimuat turun: tarikh 1/12/2028", b.readInt32LE(20) === 1 && b.readInt32LE(24) === 12 && b.readInt32LE(28) === 2028);
       check("main.spl dimuat turun: kepala 149/365, int32@8 == 6 (penjana)", b.readInt32LE(0) === 149 && b.readInt32LE(4) === 365 && b.readInt32LE(8) === 6);
       check("main.spl dimuat turun: ADA data sekolah (nama guru SITI NOR)", b.includes(Buffer.from("SITI NOR")));
@@ -159,11 +159,13 @@ async function main() {
 
     console.log("== MUAT TURUN .rox (klik pautan <a> sebenar) ==");
     await evalJs("document.querySelector('#adminList a[data-action=\"download\"][data-kind=\"rox\"]').click()");
-    // v4.7: tiada templat pustaka -> nama .rox ikut fail .roz yang dihantar.
-    const roxLanded = await waitFor(() => fs.existsSync(path.join(DL_DIR, "SK_SELAMA_2026_ASAL.rox")), 10000, ".rox sampai");
+    // v4.11: nama .rox format seller '<capmasa>_SK SELAMA 2028.rox' (dari kandungan .roz, bukan nama fail dihantar).
+    const roxNameDl = await evalJs("window.dbAll().then(r=>r[0]&&r[0].files.rox.name)", true);
+    check(".rox: nama format seller '<capmasa>_SK SELAMA 2028.rox'", typeof roxNameDl === "string" && /^\d{10}_SK SELAMA 2028\.rox$/.test(roxNameDl));
+    const roxLanded = await waitFor(() => typeof roxNameDl === "string" && fs.existsSync(path.join(DL_DIR, roxNameDl)), 10000, ".rox sampai");
     check(".rox SAMPAI ke folder Downloads", roxLanded);
     if (roxLanded) {
-      const b = fs.readFileSync(path.join(DL_DIR, "SK_SELAMA_2026_ASAL.rox"));
+      const b = fs.readFileSync(path.join(DL_DIR, roxNameDl));
       check(".rox dimuat turun: saiz 402017", b.length === 402017);
       check(".rox dimuat turun: label tahun #1167 jadi 2028", b.slice(355471, 355475).toString() === "2028");
       let diff = 0; const roz = fs.readFileSync(ROZ);
@@ -178,8 +180,8 @@ async function main() {
     // v4.9: permohonan sudah ada main.spl PENUH dari penjana (tiada amaran) — daftar templat
     // TIDAK patut sentuh failnya (kemas kini automatik hanya untuk yang ada amaran; diuji dalam jsdom §16).
     check("daftar templat: permohonan kekal tanpa amaran", (await evalJs("window.dbAll().then(r=>r[0]&&r[0].templateWarning)", true)) === false);
-    check("daftar templat: main.spl kekal 44303 (fail penjana, bukan diganti templat)", (await evalJs("window.dbAll().then(r=>r[0]&&r[0].files.spl.size)", true)) === 44303);
-    check("daftar templat: .rox kekal nama terbit dari .roz", (await evalJs("window.dbAll().then(r=>r[0]&&r[0].files.rox.name)", true)) === "SK_SELAMA_2026_ASAL.rox");
+    check("daftar templat: main.spl kekal 44304 (fail penjana, bukan diganti templat)", (await evalJs("window.dbAll().then(r=>r[0]&&r[0].files.spl.size)", true)) === 44304);
+    check("daftar templat: .rox kekal nama format seller", /^\d{10}_SK SELAMA 2028\.rox$/.test(await evalJs("window.dbAll().then(r=>r[0]&&r[0].files.rox.name)", true)));
     check("daftar templat: tiada toast kemas kini automatik (tiada yang perlu dikemas kini)", !(await evalJs("document.getElementById('toast').textContent")).includes("dikemas kini automatik"));
 
     console.log("== Refresh: kekal Ready ==");
