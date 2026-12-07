@@ -1,3 +1,21 @@
+v2.0.2 (2026-12-08) — BAIKI LOG MASUK ADMIN (CORS + ralat senyap):
+- PUNCA SEBENAR: sejak v1.0, app hantar permintaan ke backend dengan
+  Content-Type application/json — itu cetuskan preflight CORS (OPTIONS)
+  yang Apps Script tolak, jadi fetch() gagal dalam pelayar sebenar.
+  Pengendali Log Masuk pula tiada try/catch, jadi kegagalan itu SENYAP:
+  klik Log Masuk berkali-kali, tiada dashboard, tiada mesej ralat.
+  (App lama v4.13 guna text/plain — betul. Ujian jsdom tidak tangkap
+  pepijat ini sebab ia jalan Mod Demo + mock backend.)
+- BAIKI: arcPanggilBackend kini guna Content-Type text/plain DAN tidak
+  pernah reject — semua kegagalan dipulangkan sebagai {ok:false, ralat}
+  supaya UI sentiasa tunjuk sebab ("Tidak dapat hubungi backend: ...").
+- Backend TIDAK berubah (Code.gs sama bait v2.0.1; URL baharu kekal).
+- Cache sw.js + ARC_CACHE jadi arc-relief-v2-0-2.
+- Ujian baharu _test/ujian-arc8.cjs: 21/21 lulus dua kali; regresi
+  arc7 65/65 kekal. Ujian pelayar live 8/12/2026 sahkan gejala asal.
+- Upload index.html + sw.js sahaja (ganti v2.0.1), hard refresh,
+  kemudian log masuk Master Admin 202020 patut boleh buka.
+
 v2.0.1 (2026-12-08) — HANYA URL backend baharu, tiada perubahan fungsi:
 - Code.gs v2.0 telah di-deploy sebagai deployment BAHARU (URL baharu, disahkan live:
   doGet jawab "Penukar Relief aSc v2.0", listAll PIN 202020 diterima, pinAmaran kosong).

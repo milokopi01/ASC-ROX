@@ -344,7 +344,7 @@ const ARC_CAPMASA_SELLER = 1796574773; // cap masa Unix penjanaan seller (7 Dis 
 const ARC_TIADA_ENAM = ["ZULKIFLI BIN WAN SEMAN", "ZAMRI BIN ABDOL RAHMAN", "NORLIZA BT DOLLAH"];
 const ARC_INT32_2_MOD_A = 34; // int32[2] kepala main.spl untuk Mod A — nilai seller asal ff42 (d0ec: 6; templat kosong: 289; maksud belum diketahui — FORMAT.md §13)
 const ARC_VERSI = "2.0"; // versi app — dipaparkan + ditulis dalam Laporan Ralat
-const ARC_CACHE = "arc-relief-v2-0"; // nama cache PWA (mesti sepadan dengan sw.js)
+const ARC_CACHE = "arc-relief-v2-0-2"; // nama cache PWA (mesti sepadan dengan sw.js)
 /* v2.0 (komersial) — MAKLUMAT BAYARAN. Naim: isi pemalar ini dengan
    butiran bayaran sebenar (harga, bank, nombor akaun, nama akaun).
    Selagi kosong, wajah pembeli papar "Hubungi admin untuk maklumat
@@ -1052,11 +1052,17 @@ function arcModDemo(){ return !WEB_APP_URL; }
 function arcPanggilBackend(tindakan, data){
   data=data||{};
   if(arcModDemo()) return arcDemoBackend(tindakan, data);
+  // Content-Type text/plain: elak preflight CORS (Apps Script tolak OPTIONS,
+  // jadi application/json buat fetch gagal senyap dalam pelayar sebenar).
+  // Fungsi ini TIDAK PERNAH reject — semua kegagalan dipulangkan sebagai
+  // {ok:false, ralat} supaya UI sentiasa tunjuk sebab, bukan senyap.
   return fetch(WEB_APP_URL, {
     method:"POST",
-    headers:{ "Content-Type":"application/json" },
+    headers:{ "Content-Type":"text/plain" },
     body: JSON.stringify(Object.assign({tindakan}, data))
-  }).then(r=>r.json());
+  }).then(function(r){ return r.json(); }).catch(function(e){
+    return { ok:false, ralat:"Tidak dapat hubungi backend: " + (e && e.message ? e.message : e) };
+  });
 }
 /* --- Backend demo (localStorage sahaja; PIN disemak di sini sebagai ganti server) --- */
 function arcDemoBaca(){
