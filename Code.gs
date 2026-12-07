@@ -28,7 +28,7 @@ const DRIVE_FOLDER_ID = '1ti9s1EuV9GOALTS1VcVmoGS7bno96INT';
 
 const SHEET_NAME = 'SUBMISSIONS';
 const FOLDER_NAME = 'Extension Jadual Sekolah';
-const HEADERS = ['ID', 'Kod Sekolah', 'Nama Pendek', 'Fail ROZ', 'Roz URL', 'Tarikh Hantar', 'Status', 'SPL URL', 'ROX URL', 'Nama ROX', 'Tarikh Siap', 'Tarikh Mula Relief', 'Tarikh Akhir Relief', 'ZIP URL'];
+const HEADERS = ['ID', 'Kod Sekolah', 'Nama Pendek', 'Fail ROZ', 'Roz URL', 'Tarikh Hantar', 'Status', 'SPL URL', 'ROX URL', 'Nama ROX', 'Tarikh Siap', 'Tarikh Mula Relief', 'Tarikh Akhir Relief', 'ZIP URL', 'Amaran Templat'];
 
 function getSheet_() {
   const ss = SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
@@ -78,12 +78,13 @@ function rowToSub_(r) {
     splUrl: r[7] || '', roxUrl: r[8] || '', roxName: r[9] || '',
     readyAt: r[10] ? new Date(r[10]).getTime() : null,
     startDate: r[11] || '', endDate: r[12] || '', zipUrl: r[13] || '',
+    templateWarning: r[14] === 'YA',
     files: {}
   };
 }
 
 function doGet(e) {
-  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v4.3' });
+  return out_({ ok: true, app: 'School Timetable Extension & File Delivery', version: 'v4.4' });
 }
 
 function doPost(e) {
@@ -166,6 +167,8 @@ function doPost(e) {
         sh.getRange(rowIdx, 11).setValue(new Date());
         sh.getRange(rowIdx, 12).setValue(body.startDate || '');
         sh.getRange(rowIdx, 13).setValue(body.endDate || '');
+        // v4.4 (v4.7 app): amaran templat kosong — main.spl tiada data jadual.
+        sh.getRange(rowIdx, 15).setValue(body.templateWarning ? 'YA' : '');
         return out_({ ok: true, splUrl: dlUrl_(splFile), roxUrl: dlUrl_(roxFile), zipUrl: zipUrl });
       }
 

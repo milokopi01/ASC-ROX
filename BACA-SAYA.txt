@@ -1,5 +1,5 @@
 ====================================================================
-SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.5 (PERCUMA)
+SCHOOL TIMETABLE EXTENSION & FILE DELIVERY — v4.7 (PERCUMA)
 PAKEJ GITHUB PAGES — HANTAR .roz SAHAJA, APP JANA main.spl + .rox IKUT TARIKH PILIHAN + MUAT TURUN ZIP
 ====================================================================
 App percuma: guru hantar kod sekolah + nama pendek + fail .roz,
@@ -13,9 +13,10 @@ Kandungan zip:
   index.html     — app PWA satu fail (URL backend pada BARIS 5)
   Code.gs        — backend Google Apps Script (Sheet + Drive)
   manifest.json  — info PWA (install)
-  sw.js          — service worker (offline, cache ste-v4-5)
+  sw.js          — service worker (offline, cache ste-v4-7)
   BACA-SAYA.txt  — fail ini
-  _test/test.js  — ujian jsdom (136 semakan, lulus)
+  _test/test.js  — ujian jsdom (186 semakan, lulus)
+  _test/cdp_download_test.js — ujian muat turun Chromium sebenar (25 semakan, lulus)
 
 --------------------------------------------------------------------
 KENAPA v4 DIHOS DI GITHUB PAGES (BUKAN LINK muse.ai)
@@ -35,6 +36,40 @@ disediakan: deploy fail-fail ini ke GitHub Pages.
 --------------------------------------------------------------------
 APA YANG BERUBAH DALAM v4 (berbanding v2)
 --------------------------------------------------------------------
+v4.7 — SEJAGAT: Pustaka Templat Sekolah (semua sekolah satu dunia):
+v4.6 SILAP dari segi hala tuju: ia benamkan main.spl PENUH SK SELAMA
+sebagai templat terbina dalam — betul untuk SK SELAMA sahaja, salah untuk
+semua sekolah lain (mereka akan terima data SK SELAMA, dan Generate pula
+menolak permohonan mereka). v4.7 betulkan: templat terbina dalam kembali
+KOSONG (neutral, 16,781 bait, 1/1/1993) supaya tiada sekolah terima data
+sekolah lain. Setiap sekolah daftarkan main.spl PENUHnya SEKALI dalam
+Settings → Pustaka Templat (disimpan dalam IndexedDB, ikut nama .roz
+tersimpan dalam fail itu). Generate pilih templat yang sepadan dengan
+sekolah permohonan (padanan dinormalkan); kalau tiada templat sekolah itu,
+Generate TETAP jalan — main.spl bertarikh dari templat kosong + .rox yang
+betul — cuma main.spl itu tiada data jadual, dan amaran kuning dipaparkan
+pada kad permohonan + toast supaya admin daftarkan templat penuh sekolah
+itu. Templat tersuai lama (satu fail, v4.5/v4.6) dipindah automatik ke
+pustaka bila app dibuka. Amaran turut disimpan ke Sheet (lajur 15
+'Amaran Templat', Code.gs v4.4 — deploy semula sebagai New version).
+Ujian: 186/186 jsdom + 25/25 CDP (muat turun sebenar Chromium).
+v4.6 — Templat PENUH terbina dalam (fail janaan boleh guna relief):
+PUNCA fail janaan lama tidak berfungsi dalam aSc: main.spl dijana dari
+templat KOSONG (16,781 bait) — cuma ada tarikh, tiada data jadual dan
+tiada rujukan .rox, jadi aSc tiada jadual untuk direliefkan. v4.6 benamkan
+main.spl PENUH SK SELAMA (44,304 bait — fail berfungsi Naim sendiri,
+tarikh asal 1/12/2026) sebagai templat terbina dalam. Generate kini tulis
+Tarikh Mula ke dalam fail penuh itu (untuk 1/12/2028, hanya 1 bait berubah:
+tahun 2026 -> 2028 @ offset 28) — data jadual kekal. Nama .rox pula ikut
+nama tersimpan dalam templat ("1796574773_SK SELAMA 2026.rox") — barulah
+aSc jumpa jadual itu. Pemilihan templat: templat tersuai dahulu (kalau
+nama .roz-nya sepadan), kemudian templat terbina dalam (SK SELAMA);
+padanan dinormalkan ("SK_SELAMA_2026.roz" sepadan "SK SELAMA 2026.roz").
+Kalau sekolah TIDAK sepadan dengan mana-mana templat, Generate DITOLAK
+dengan mesej jelas (lebih baik daripada hasilkan fail kosong yang aSc
+tak boleh guna) — admin muat naik main.spl penuh sekolah itu sebagai
+Templat, atau guna Upload manual. Ujian: 160/160 jsdom + 23/23 CDP
+(muat turun sebenar Chromium: main.spl 44,304 bait + .rox nama tersimpan).
 v4.5 — .rox turut bawa tahun pilihan:
 Dalam fail .roz/.rox, satu-satunya tempat tahun wujud ialah
 label teks #1167 -> "2026" (di sebelah nama sekolah #1166).
@@ -167,29 +202,39 @@ JANGAN guna fail .rox v1 itu; cara betul ialah .rox = salinan
 asal (seperti yang portal ini jana automatik).
 
 --------------------------------------------------------------------
-2) CARA AUTO-GENERATE BEKERJA (v4.5)
+2) CARA AUTO-GENERATE BEKERJA (v4.7)
 --------------------------------------------------------------------
 Admin > Settings:
   - Tarikh Mula Relief SAHAJA (lalai hari ini). Tarikh Akhir
     automatik = mula + 364 hari (fail meliputi 365 hari dari
     tarikh mula) dan dipaparkan — tiada lagi medan tarikh
     akhir. Disimpan dalam pelayar admin.
-  - Templat main.spl: templat kosong aSc sudah terbina dalam
-    app — tarikh asalnya (1/1/1993) dipaparkan supaya jelas
-    ia akan diganti semasa Generate. Admin boleh ganti dengan
-    upload main.spl lain (sekali) — cth main.spl PENUH seller,
-    lihat 1A di atas.
+  - Pustaka Templat Sekolah: templat terbina dalam ialah
+    main.spl KOSONG (neutral; tarikh asalnya 1/1/1993 dipaparkan).
+    Setiap sekolah daftarkan main.spl PENUHnya sekali di sini —
+    templat itu dipakai bila nama .roz permohonan sepadan
+    dengannya. Sekolah yang belum daftar tetap dapat fail
+    (main.spl bertarikh + .rox betul, cuma tanpa data jadual)
+    dengan amaran kuning pada kad permohonan.
 
 Admin > mana-mana permohonan > "Generate .rox + main.spl":
-  1. .rox = salinan fail .roz pelanggan (nama: nama .roz
-     asal, hujung .roz -> .rox) + label tahun #1167 ditukar
-     kepada tahun Tarikh Mula (cth "2026" -> "2028"; hanya
-     digit yang berbeza berubah — fail kekal 402,017 bait).
-     Selain label itu, .rox TIDAK diubah langsung — app
-     TIDAK PERNAH sentuh kandungan jadual. Kalau .roz tiada
-     label tahun, .rox kekal salinan bait-demi-bait.
-  2. main.spl = templat + Tarikh Mula Relief ditulis sebagai
+  1. .rox = salinan fail .roz pelanggan + label tahun #1167
+     ditukar kepada tahun Tarikh Mula (cth "2026" -> "2028";
+     hanya digit yang berbeza berubah — fail kekal 402,017 bait).
+     Kalau templat penuh sekolah itu didaftarkan, NAMA .rox ikut
+     nama tersimpan dalam templat (cth "1796574773_SK SELAMA
+     2026.rox") — barulah aSc jumpa jadual itu; kalau tidak,
+     nama ikut fail .roz. Selain label itu, .rox TIDAK diubah
+     langsung — app TIDAK PERNAH sentuh kandungan jadual.
+     Kalau .roz tiada label tahun, .rox kekal salinan
+     bait-demi-bait.
+  2. main.spl = templat sekolah yang sepadan (pustaka) ATAU
+     templat kosong terbina dalam (kalau sekolah itu belum
+     daftar templat) + Tarikh Mula Relief ditulis sebagai
      hari @20, bulan @24, tahun @28 (disahkan baca-balik).
+     Generate TIDAK PERNAH ditolak kerana sekolah — kalau
+     templat penuh tiada, amaran kuning dipaparkan pada kad
+     permohonan dan disimpan ke Sheet (lajur 'Amaran Templat').
      SELEPAS itu app sahkan sekali lagi bait demi bait bahawa
      tarikh itu betul-betul tertulis — kalau tahun masih 1993,
      Generate dibatalkan dan tiada fail disimpan. Label tahun
@@ -323,3 +368,15 @@ Perlukan: node + jsdom + fake-indexeddb (lihat _test/test.js).
 v4.5 — 2026-12-07 (.rox bawa tahun pilihan; ujian 136/136;
 Code.gs kekal v4.3 — tiada perubahan backend, jangan deploy
 semula kalau v4.3 sudah deploy)
+
+v4.6 — 2026-12-07 (templat PENUH SK SELAMA terbina dalam; nama
+.rox ikut templat; Generate tolak sekolah tak sepadan; ujian
+160/160 jsdom + 23/23 CDP muat turun sebenar; Code.gs kekal
+v4.3 — tiada perubahan backend, jangan deploy semula kalau
+v4.3 sudah deploy)
+
+v4.7 — 2026-12-07 (SEJAGAT: pustaka templat sekolah; templat
+terbina dalam kembali kosong; Generate tidak pernah ditolak
+kerana sekolah; amaran templat pada kad + Sheet; ujian 186/186
+jsdom + 25/25 CDP muat turun sebenar; Code.gs v4.4 — WAJIB
+deploy semula sebagai New version untuk lajur 'Amaran Templat')

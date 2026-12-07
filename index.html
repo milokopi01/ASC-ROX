@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxHBy-ViC-83Qs9LZ9QEtqOuwBEPM7EFVSyfDDhzmEJRLT8acRbm8AN1XIa7-jCi9Xd/exec"; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
+<script>const WEB_APP_URL = ""; // ← Tampal URL Web App Apps Script (Code.gs) di sini. Kosong = Mod Demo (data hanya dalam pelayar ini sahaja).</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>School Timetable Extension &amp; File Delivery</title>
 <meta name="description" content="Free school timetable extension and file delivery: submit your school code, short name and .roz file, and download your main.spl and .rox files.">
@@ -225,7 +225,7 @@ footer{margin-top:44px;text-align:center;color:var(--muted);font-size:13px}
         <div class="grid2">
           <div class="field"><label for="setStart">Tarikh Mula Relief (Start Date)</label><input type="date" id="setStart" style="text-transform:none"><div class="hint">Admin hanya set tarikh ini — lalai hari ini. Ditulis ke main.spl (hari, bulan, tahun pada offset 20, 24, 28).</div></div>
           <div class="field"><label>Tarikh Akhir Relief (End Date) — automatik</label><div class="small" id="endDisplay" style="padding:13px 0;font-weight:800">—</div><div class="hint">Auto: mula + 364 hari = 365 hari. main.spl meliputi satu tahun persekolahan dari tarikh mula.</div></div>
-          <div class="field"><label>Templat main.spl</label><div class="small" id="tplStatus" style="padding:13px 0">Blank aSc template (built-in).</div><div class="hint">To replace it, upload a main.spl file here (one time). The relief start date is written into the template at byte offsets 20 (day), 24 (month), 28 (year).</div><input type="file" id="inTpl" accept=".spl" style="margin-top:8px"></div>
+          <div class="field"><label>Pustaka Templat Sekolah</label><div class="small" id="tplStatus" style="padding:13px 0">Templat terbina dalam: kosong (neutral — sesuai semua sekolah).</div><div class="hint">Setiap sekolah daftarkan main.spl PENUHnya sekali di sini — Generate akan guna templat sekolah itu untuk permohonan sekolah tersebut (fail janaan ada data jadual, boleh terus guna relief dalam aSc). Sekolah yang belum daftar templat tetap dapat fail: main.spl bertarikh dari templat kosong + .rox yang betul, cuma tanpa data jadual (amaran dipaparkan). Tarikh mula relief ditulis ke dalam templat pada offset bait 20 (hari), 24 (bulan), 28 (tahun).</div><input type="file" id="inTpl" accept=".spl" style="margin-top:8px"><div id="tplList" style="margin-top:10px"></div></div>
         </div>
         <div style="margin-top:14px"><button class="btn btn-pri btn-sm" onclick="saveStartDate()">Simpan Tarikh</button> <button class="btn btn-sec btn-sm" onclick="resetDatesToday()">Hari ini</button></div>
         <div id="dateMsg"></div>
@@ -240,13 +240,14 @@ footer{margin-top:44px;text-align:center;color:var(--muted);font-size:13px}
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Confirm</h3><p id="modalText"></p><div class="macts"><button class="btn btn-sec btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-pri btn-sm" id="modalOk" style="background:var(--red)">Delete</button></div></div></div>
 <script>
 "use strict";
-/* School Timetable Extension & File Delivery — v4.5 (GitHub Pages)
+/* School Timetable Extension & File Delivery — v4.7 (GitHub Pages)
    Storan demo: IndexedDB (ste_db_v4) — permohonan + fail (Blob/File)
    disimpan dalam pelayar ini dan kekal selepas refresh.
    Jika WEB_APP_URL (baris 5) diisi dengan URL Web App Code.gs, data
    dikongsi guru↔admin melalui Google Sheet + Drive. */
 const DB_NAME = "ste_db_v4";
 const DB_STORE = "subs";
+const DB_TPL_STORE = "templates"; /* v4.7: pustaka templat sekolah */
 const LS_PIN = "ste_admin_pin";
 const LS_START = "ste_start";
 const LS_END = "ste_end";
@@ -290,8 +291,12 @@ let dbPromise = null;
 function dbOpen(){
   if(dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => { req.result.createObjectStore(DB_STORE, {keyPath: "id"}); };
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if(!d.objectStoreNames.contains(DB_STORE)) d.createObjectStore(DB_STORE, {keyPath: "id"});
+      if(!d.objectStoreNames.contains(DB_TPL_STORE)) d.createObjectStore(DB_TPL_STORE, {keyPath: "key"});
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error || new Error("Cannot open IndexedDB"));
     req.onblocked = () => reject(new Error("IndexedDB is blocked (another tab is using it)"));
@@ -458,7 +463,7 @@ function setReliefDates(s, e){
 }
 function updateGenNote(){
   const el = $("genNote"); if(!el) return;
-  el.textContent = "Generate builds .rox + main.spl automatically for the relief period " + reliefPeriodText() + " (main.spl covers 365 days from the start date) using the built-in blank main.spl template — or upload seller-made files below instead.";
+  el.textContent = "Generate builds .rox + main.spl automatically for the relief period " + reliefPeriodText() + " (main.spl covers 365 days from the start date) using the school's registered full main.spl template when available (otherwise the built-in blank template) — or upload seller-made files below instead.";
 }
 function periodOf(s){
   if(!s.startDate) return "";
@@ -480,14 +485,141 @@ function getTemplateBytes(){
   const custom = localStorage.getItem(LS_TPL);
   return b64ToBytes(custom || MAIN_SPL_TEMPLATE_B64);
 }
+/* v4.6: templat terbina dalam kini main.spl PENUH SK SELAMA (44,304 bait,
+   fail berfungsi Naim) — BUKAN templat kosong. Fail janaan mesti ada data
+   jadual + rujukan .rox, barulah aSc boleh guna relief. Nama fail .roz/.rox
+   tersimpan dalam templat sebagai rentetan berawalan panjang, cth 0x1D
+   "1796574773_SK SELAMA 2026.rox" dan 0x12 "SK SELAMA 2026.roz". */
+function isFileNameChar(c){
+  return (c >= 0x30 && c <= 0x39) || (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || c === 0x5F || c === 0x2D || c === 0x20 || c === 0x2E || c === 0x28 || c === 0x29;
+}
+function extractStoredName(u8, ext){
+  for(let i = 0; i + ext.length <= u8.length; i++){
+    let ok = true;
+    for(let j = 0; j < ext.length; j++) if(u8[i + j] !== ext.charCodeAt(j)){ ok = false; break; }
+    if(!ok) continue;
+    let s = i;
+    while(s > 0 && isFileNameChar(u8[s - 1])) s--;
+    let name = "";
+    for(let k = s; k < i + ext.length; k++) name += String.fromCharCode(u8[k]);
+    if(name.length >= ext.length + 1) return name;
+  }
+  return null;
+}
+function templateRozName(tplBytes){ return extractStoredName(tplBytes, ".roz"); }
+function templateRoxName(tplBytes){ return extractStoredName(tplBytes, ".rox"); }
+function normFileKey(name){
+  return String(name || "").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]/g, "");
+}
+/* v4.6: templat penuh hanya betul untuk sekolah yang fail .roz-nya sepadan
+   dengan nama .roz tersimpan dalam templat (banding dinormalkan: huruf kecil,
+   pemisah dibuang — "SK_SELAMA_2026.roz" sepadan "SK SELAMA 2026.roz").
+   Kalau templat tiada nama tersimpan (templat kosong/generik), ia diterima
+   untuk mana-mana sekolah — pilihan eksplisit admin. */
+function templateMatchesRoz(tplBytes, rozName){
+  const stored = templateRozName(tplBytes);
+  if(!stored) return true;
+  const a = normFileKey(stored), b = normFileKey(rozName);
+  if(!a || !b) return false;
+  return a === b || a.includes(b) || b.includes(a);
+}
+/* v4.7 (sejagat — semua sekolah satu dunia): pustaka templat sekolah.
+   Setiap sekolah daftarkan main.spl PENUHnya sekali dalam Settings; Generate
+   pilih templat yang sepadan dengan sekolah permohonan. Templat terbina dalam
+   kembali KOSONG (neutral) supaya tiada sekolah terima data sekolah lain.
+   Sekolah tanpa templat penuh tetap dapat fail — main.spl bertarikh dari
+   templat kosong + .rox yang betul — cuma main.spl itu tiada data jadual
+   (matched=false), dan amaran dipaparkan supaya admin daftarkan templat
+   penuh sekolah itu. */
+async function tplPut(tpl){
+  const db = await dbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TPL_STORE, "readwrite");
+    tx.objectStore(DB_TPL_STORE).put(tpl);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Cannot save template"));
+  });
+}
+async function tplAll(){
+  const db = await dbOpen();
+  return new Promise((resolve, reject) => {
+    const rq = db.transaction(DB_TPL_STORE, "readonly").objectStore(DB_TPL_STORE).getAll();
+    rq.onsuccess = () => resolve(rq.result || []);
+    rq.onerror = () => reject(rq.error || new Error("Cannot list templates"));
+  });
+}
+async function tplDelete(key){
+  const db = await dbOpen();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_TPL_STORE, "readwrite");
+    tx.objectStore(DB_TPL_STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Cannot delete template"));
+  });
+}
+/* Daftar main.spl penuh sebagai templat sekolah. Kunci = nama .roz tersimpan
+   dalam fail itu (dinormalkan); kalau tiada nama tersimpan, kunci = nama fail. */
+async function registerTemplate(file){
+  const b64 = await fileToBase64(file);
+  const bytes = b64ToBytes(b64);
+  if(bytes.length < 32) throw new Error("File too short.");
+  const dv = new DataView(bytes.buffer);
+  if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("This file does not look like a main.spl (header mismatch).");
+  const rozName = templateRozName(bytes);
+  const key = normFileKey(rozName) || normFileKey(file.name.replace(/\.spl$/i, "")) || "template";
+  const tpl = {key, rozName: rozName || file.name, roxName: templateRoxName(bytes),
+    fileName: file.name, size: file.size, b64, addedAt: Date.now()};
+  await tplPut(tpl);
+  return tpl;
+}
+async function findTemplateForRoz(rozName){
+  const all = await tplAll();
+  let generic = null;
+  for(const t of all){
+    const bytes = b64ToBytes(t.b64);
+    const stored = templateRozName(bytes);
+    if(!stored){ if(!generic) generic = t; continue; } /* generik: pilihan terakhir */
+    if(templateMatchesRoz(bytes, rozName)) return t;
+  }
+  return generic;
+}
+let legacyMigrated = false;
+async function ensureMigrated(){
+  if(legacyMigrated) return;
+  legacyMigrated = true;
+  try {
+    const old = localStorage.getItem(LS_TPL);
+    if(!old) return;
+    const bytes = b64ToBytes(old);
+    if(bytes.length >= 32){
+      const dv = new DataView(bytes.buffer);
+      if(dv.getInt32(0, true) === 149 && dv.getInt32(4, true) === 365){
+        const rozName = templateRozName(bytes);
+        const key = normFileKey(rozName) || "legacy";
+        const existing = await tplAll();
+        if(!existing.some(t => t.key === key)){
+          await tplPut({key, rozName: rozName || "Templat lama", roxName: templateRoxName(bytes),
+            fileName: "Templat lama (dipindah)", size: bytes.length, b64: old, addedAt: Date.now()});
+        }
+      }
+    }
+    localStorage.removeItem(LS_TPL);
+  } catch(e){ /* abaikan — pustaka kekal kosong */ }
+}
+async function selectTemplateBytes(rozName){
+  await ensureMigrated();
+  const tpl = await findTemplateForRoz(rozName);
+  if(tpl) return {bytes: b64ToBytes(tpl.b64), source: "library", matched: true, templateName: tpl.rozName};
+  return {bytes: b64ToBytes(MAIN_SPL_TEMPLATE_B64), source: "builtin", matched: false, templateName: null};
+}
 /* v4.2: tarikh mula relief ditulis ke kepala main.spl — hari @20,
    bulan @24, tahun @28 (disahkan dari fail seller + templat:
    templat 1/1/1993, seller 1/12/2026). */
-function buildMainSpl(startDate){
-  const bytes = getTemplateBytes();
+function buildMainSpl(startDate, tplBytes){
+  const bytes = tplBytes || getTemplateBytes();
   if(bytes.length < 32) throw new Error("Template main.spl is too short.");
   const dv = new DataView(bytes.buffer);
-  if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("Template is not a valid blank main.spl (header mismatch).");
+  if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("Template is not a valid main.spl (header mismatch).");
   dv.setInt32(20, startDate.getDate(), true);
   dv.setInt32(24, startDate.getMonth() + 1, true);
   dv.setInt32(28, startDate.getFullYear(), true);
@@ -514,9 +646,10 @@ async function verifySplDates(splFile, startDate){
   if(!info.ok) return false;
   return info.day === startDate.getDate() && info.month === startDate.getMonth() + 1 && info.year === startDate.getFullYear();
 }
-/* Papar tarikh asal templat supaya jelas: templat kosong simpan 1 Jan 1993 —
-   tarikh itu DIGANTI dengan Tarikh Mula semasa Generate. Fail 1993 yang
-   Naim nampak sebelum ini ialah templat mentah itu sendiri, bukan fail janaan. */
+/* Papar tarikh asal templat supaya jelas: templat terbina dalam (v4.6) ialah
+   main.spl PENUH SK SELAMA, tarikh asal 1/12/2026 — tarikh itu DIGANTI
+   dengan Tarikh Mula semasa Generate. Fail 1993 yang Naim nampak sebelum
+   ini ialah templat kosong lama, bukan fail janaan. */
 function templateStartDate(){
   try {
     const b = getTemplateBytes();
@@ -530,7 +663,7 @@ function updateTplStatus(prefix){
   const el = $("tplStatus"); if(!el) return;
   const t = templateStartDate();
   const when = t ? (" — tarikh asal " + t.day + "/" + t.month + "/" + t.year + " (diganti dengan Tarikh Mula semasa Generate)") : "";
-  el.textContent = (prefix || (localStorage.getItem(LS_TPL) ? "Custom template saved (uploaded by admin)" : "Blank aSc template (built-in)")) + when + ".";
+  el.textContent = (prefix || "Templat terbina dalam: kosong (neutral — sesuai semua sekolah)") + when + ".";
 }
 /* v4.5: .rox turut bawa tahun yang dipilih. Dalam fail .roz/.rox, satu-satunya
    tempat tahun wujud ialah label teks #1167 -> "2026" (di sebelah nama sekolah
@@ -574,8 +707,11 @@ async function verifyRoxYear(roxFile, targetYear){
   if(y === null) return true;
   return y === String(targetYear);
 }
-async function buildRox(rozFile, targetYear){
-  const name = /\.roz$/i.test(rozFile.name || "") ? rozFile.name.replace(/\.roz$/i, ".rox") : ((rozFile.name || "timetable") + ".rox");
+async function buildRox(rozFile, targetYear, roxNameOverride){
+  /* v4.6: bila templat penuh digunakan, .rox MESTI bernama sama seperti yang
+     tersimpan dalam templat (cth "1796574773_SK SELAMA 2026.rox") — barulah
+     aSc jumpa jadual itu. Kalau tiada nama tersimpan, nama ikut fail .roz. */
+  const name = roxNameOverride || (/\.roz$/i.test(rozFile.name || "") ? rozFile.name.replace(/\.roz$/i, ".rox") : ((rozFile.name || "timetable") + ".rox"));
   const rozBytes = new Uint8Array(await rozFile.arrayBuffer());
   const r = applyRoxYear(rozBytes, targetYear);
   return new File([r.bytes], name, {type: rozFile.type || "application/octet-stream"});
@@ -652,8 +788,12 @@ async function generateForSubmission(id){
       rozFile = new File([base64ToBlob(d.rozBase64, "application/octet-stream")], d.rozName || sub.rozName || "timetable.roz", {type: "application/octet-stream"});
     }
     if(!rozFile) throw new Error("The .roz file for this submission is not available.");
-    const rox = await buildRox(rozFile, start.getFullYear());
-    const spl = buildMainSpl(start);
+    /* v4.7: pilih templat sekolah yang sepadan (pustaka) — kalau tiada,
+       guna templat kosong terbina dalam + beri amaran (jangan tolak
+       permohonan: .rox tetap betul dan main.spl tetap bertarikh). */
+    const tpl = await selectTemplateBytes(rozFile.name);
+    const rox = await buildRox(rozFile, start.getFullYear(), tpl.matched ? templateRoxName(tpl.bytes) : null);
+    const spl = buildMainSpl(start, tpl.bytes);
     /* v4.4: sahkan tarikh BETUL-BETUL tertulis — kalau fail masih 1993
        (templat mentah), batalkan sebelum sesiapa muat turun. */
     if(!(await verifySplDates(spl, start))) throw new Error("main.spl was not written correctly (year is still 1993?) — Generate cancelled, no file was saved.");
@@ -661,11 +801,12 @@ async function generateForSubmission(id){
     if(!(await verifyRoxYear(rox, start.getFullYear()))) throw new Error(".rox year label was not updated correctly — Generate cancelled, no file was saved.");
     const zip = new File([await buildExtensionZip(spl, rox)], zipFileName(sub), {type: "application/zip"});
     sub.startDate = isoDate(start); sub.endDate = isoDate(end);
+    sub.templateWarning = !tpl.matched; sub.templateName = tpl.templateName || null;
     if(isLive()){
       const up = await api("uploadAdmin", {id: id, pin: sessionStorage.getItem("ste_pin") || "",
         splName: "main.spl", splBase64: await fileToBase64(spl), roxName: rox.name, roxBase64: await fileToBase64(rox),
         zipName: zip.name, zipBase64: await fileToBase64(zip),
-        startDate: isoDate(start), endDate: isoDate(end)});
+        startDate: isoDate(start), endDate: isoDate(end), templateWarning: !!sub.templateWarning});
       sub.status = "ready"; sub.readyAt = Date.now(); sub.roxName = rox.name;
       sub.splUrl = up.splUrl || ""; sub.roxUrl = up.roxUrl || ""; sub.zipUrl = up.zipUrl || "";
     } else {
@@ -673,7 +814,7 @@ async function generateForSubmission(id){
       dropBlobUrls(id);
       await dbPut(sub);
     }
-    toast("Ready: " + zip.name + " (main.spl + " + rox.name + ", " + reliefPeriodText() + ") for " + sub.code + ".");
+    toast("Ready: " + zip.name + " (main.spl + " + rox.name + ", " + reliefPeriodText() + ") for " + sub.code + "." + (tpl.matched ? "" : " Amaran: templat penuh sekolah ini belum didaftarkan — main.spl tiada data jadual. Daftar dalam Settings → Pustaka Templat."));
     renderAdmin(); renderHome();
   } catch(e){ toast("Generate failed: " + (e.message || e)); }
 }
@@ -734,8 +875,9 @@ function subCard(s, isAdmin){
     acts += '<button type="button" class="btn btn-sec btn-sm" data-action="upload" data-id="' + esc(s.id) + '">Upload manual (.spl + .rox)</button>';
     acts += '<button type="button" class="btn btn-ghost btn-sm" style="color:var(--red)" data-action="delete" data-id="' + esc(s.id) + '">Delete</button>';
   }
+  const tplWarn = s.templateWarning ? '<div class="notice" style="margin-top:10px;background:#fffbeb;border-color:#f59e0b;color:#92400e">⚠ main.spl ini dari templat kosong — tiada data jadual. Admin: daftar main.spl penuh sekolah ini dalam Settings → Pustaka Templat supaya fail janaan boleh guna relief.</div>' : '';
   return '<div class="sub-item"><div class="row1"><span class="code">' + esc(s.code) + '</span><span class="muted">• ' + esc(s.shortName) + '</span>' + statusBadge(s) + '</div>'
-    + '<div class="meta">Submitted: ' + fmtDate(s.createdAt) + (s.readyAt ? ' • Ready: ' + fmtDate(s.readyAt) : '') + (periodOf(s) ? ' • ' + esc(periodOf(s)) : '') + ' • ID: ' + esc(s.id) + '</div>'
+    + '<div class="meta">Submitted: ' + fmtDate(s.createdAt) + (s.readyAt ? ' • Ready: ' + fmtDate(s.readyAt) : '') + (periodOf(s) ? ' • ' + esc(periodOf(s)) : '') + ' • ID: ' + esc(s.id) + '</div>' + tplWarn
     + '<div class="acts">' + acts + '</div>'
     + (isAdmin ? '<div id="up-' + s.id + '" style="margin-top:12px"></div>' : '')
     + '</div>';
@@ -991,21 +1133,33 @@ function onReliefDateChange(){
   updateEndDisplay();
 }
 $("setStart").addEventListener("change", onReliefDateChange);
+/* v4.7: muat naik main.spl penuh -> daftar dalam pustaka templat sekolah. */
+async function renderTplList(){
+  const el = $("tplList"); if(!el) return;
+  try {
+    const all = await tplAll();
+    if(!all.length){ el.innerHTML = '<div class="muted">Belum ada templat sekolah didaftarkan.</div>'; return; }
+    el.innerHTML = all.map(t => '<div class="row1" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span><b>' + esc(t.rozName) + '</b> <span class="muted">• ' + esc(t.fileName) + ' • ' + (t.size / 1024).toFixed(1) + ' KB • ' + fmtDate(t.addedAt) + '</span></span><button type="button" class="btn btn-ghost btn-sm" style="color:var(--red)" data-action="del-tpl" data-key="' + esc(t.key) + '">Padam</button></div>').join("");
+  } catch(e){ el.innerHTML = '<div class="notice err">Could not list templates: ' + esc(e.message || e) + '</div>'; }
+}
+$("tplList").addEventListener("click", async e => {
+  const b = e.target && e.target.closest ? e.target.closest("[data-action='del-tpl']") : null;
+  if(!b) return;
+  try { await tplDelete(b.getAttribute("data-key")); await renderTplList(); toast("Template removed."); }
+  catch(err){ toast("Could not remove template: " + (err.message || err)); }
+});
 $("inTpl").addEventListener("change", async () => {
   const f = $("inTpl").files[0]; if(!f) return;
   if(!/\.spl$/i.test(f.name)){ toast("Only .spl files are accepted as template."); $("inTpl").value = ""; return; }
   try {
-    const b64 = await fileToBase64(f);
-    const bytes = b64ToBytes(b64);
-    if(bytes.length < 32) throw new Error("File too short.");
-    const dv = new DataView(bytes.buffer);
-    if(dv.getInt32(0, true) !== 149 || dv.getInt32(4, true) !== 365) throw new Error("This file does not look like a blank main.spl (header mismatch).");
-    localStorage.setItem(LS_TPL, b64);
-    updateTplStatus("Custom template: " + f.name + " (" + (f.size / 1024).toFixed(1) + " KB)");
-    toast("Template saved. It will be used for auto-generation.");
+    const tpl = await registerTemplate(f);
+    await renderTplList();
+    updateTplStatus("Templat didaftarkan: " + tpl.rozName + " (" + (f.size / 1024).toFixed(1) + " KB)");
+    toast("Template saved for " + tpl.rozName + ". It will be used for that school's submissions.");
   } catch(e){ toast("Template rejected: " + (e.message || e)); }
   $("inTpl").value = "";
 });
+renderTplList();
 renderHome();
 if("serviceWorker" in navigator){ window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(()=>{}); }); }
 </script>

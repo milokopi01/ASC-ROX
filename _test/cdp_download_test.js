@@ -1,8 +1,8 @@
-/* Ujian muat turun SEBENAR (Chromium headless + CDP) — v4 GitHub Pages.
+/* Ujian muat turun SEBENAR (Chromium headless + CDP) — v4.7 GitHub Pages.
    Hidangkan pakej melalui HTTP tempatan, pandu Chromium sebenar:
-   hantar .roz sebenar -> Admin PIN 202020 -> tahun 3000 -> Generate ->
-   klik pautan <a> muat turun -> semak fail BETUL-BETUL sampai ke
-   folder Downloads (saiz + bait + SHA-256).
+   hantar .roz sebenar -> Admin PIN 202020 -> tarikh mula 1 Dis 2028 ->
+   Generate -> klik pautan <a> muat turun -> semak fail BETUL-BETUL sampai
+   ke folder Downloads (saiz + bait + label tahun).
    Jalankan: node _test/cdp_download_test.js
    Nota: ujian ini TIDAK guna jsdom/fake-indexeddb — ini pelayar sebenar. */
 const fs = require("fs");
@@ -124,20 +124,22 @@ async function main() {
     const submitted = await waitFor(async () => (await evalJs("window.dbAll().then(r=>r.length)", true)) === 1, 5000, "submit disimpan");
     check("permohonan disimpan dalam IndexedDB", submitted);
 
-    console.log("== Admin + Generate tahun 3000 ==");
+    console.log("== Admin + Generate tarikh 1 Dis 2028 ==");
     await evalJs("window.go('admin')");
     await evalJs("document.getElementById('adminPin').value='202020'; window.adminLogin();");
     await sleep(500);
     check("panel admin dibuka", await evalJs("!document.getElementById('adminPanel').hidden"));
     await evalJs("window.renderAdmin()");
     await sleep(500);
-    await evalJs("document.getElementById('setYear').value='3000'; document.getElementById('setYear').dispatchEvent(new Event('change',{bubbles:true}));");
+    await evalJs("document.getElementById('setStart').value='2028-12-01'; document.getElementById('setStart').dispatchEvent(new Event('change',{bubbles:true}));");
     await sleep(100);
     const genOk = await evalJs("(()=>{const b=document.querySelector('#adminList [data-action=\"generate\"]'); if(!b) return false; b.click(); return true;})()");
     check("butang Generate ditemui + diklik", genOk === true);
     const ready = await waitFor(async () => (await evalJs("window.dbAll().then(r=>r[0]&&r[0].status)", true)) === "ready", 5000, "Generate Ready");
     check("Generate: status jadi Sedia", ready);
-    check("nota penjana tunjuk 3000", (await evalJs("document.getElementById('genNote').textContent")).includes("3000"));
+    check("nota penjana tunjuk Dec 2028", (await evalJs("document.getElementById('genNote').textContent")).includes("Dec 2028"));
+    check("amaran templat dipaparkan pada kad (pustaka kosong)", (await evalJs("document.getElementById('adminList').textContent")).includes("templat kosong"));
+    check("toast sebut 'templat penuh' (amaran)", (await evalJs("document.getElementById('toast').textContent")).includes("templat penuh"));
 
     console.log("== MUAT TURUN main.spl (klik pautan <a> sebenar) ==");
     const splHref = await evalJs("document.querySelector('#adminList a[data-action=\"download\"][data-kind=\"spl\"]').getAttribute('href')");
@@ -147,21 +149,25 @@ async function main() {
     check("main.spl SAMPAI ke folder Downloads", splLanded);
     if (splLanded) {
       const b = fs.readFileSync(path.join(DL_DIR, "main.spl"));
-      check("main.spl dimuat turun: saiz 16781", b.length === 16781);
-      check("main.spl dimuat turun: int32@28 == 3000", b.readInt32LE(28) === 3000);
-      check("main.spl dimuat turun: kepala 149/365", b.readInt32LE(0) === 149 && b.readInt32LE(4) === 365);
+      check("main.spl dimuat turun: saiz 16781 (templat kosong, pustaka kosong)", b.length === 16781);
+      check("main.spl dimuat turun: tarikh 1/12/2028", b.readInt32LE(20) === 1 && b.readInt32LE(24) === 12 && b.readInt32LE(28) === 2028);
+      check("main.spl dimuat turun: kepala 149/365, int32@8 == 289", b.readInt32LE(0) === 149 && b.readInt32LE(4) === 365 && b.readInt32LE(8) === 289);
+      check("main.spl dimuat turun: TIADA data sekolah (neutral)", !b.includes(Buffer.from("SK SELAMA")));
     }
     check("toast 'Memuat turun main.spl' dipaparkan", (await evalJs("document.getElementById('toast').textContent")).includes("Memuat turun main.spl"));
 
     console.log("== MUAT TURUN .rox (klik pautan <a> sebenar) ==");
     await evalJs("document.querySelector('#adminList a[data-action=\"download\"][data-kind=\"rox\"]').click()");
-    // Nama .rox ikut nama .roz yang dimuat naik (SK_SELAMA_2026_ASAL.roz -> .rox).
+    // v4.7: tiada templat pustaka -> nama .rox ikut fail .roz yang dihantar.
     const roxLanded = await waitFor(() => fs.existsSync(path.join(DL_DIR, "SK_SELAMA_2026_ASAL.rox")), 10000, ".rox sampai");
     check(".rox SAMPAI ke folder Downloads", roxLanded);
     if (roxLanded) {
       const b = fs.readFileSync(path.join(DL_DIR, "SK_SELAMA_2026_ASAL.rox"));
       check(".rox dimuat turun: saiz 402017", b.length === 402017);
-      check(".rox dimuat turun: SHA-256 sama dengan .roz asal", crypto.createHash("sha256").update(b).digest("hex") === ROZ_SHA);
+      check(".rox dimuat turun: label tahun #1167 jadi 2028", b.slice(355471, 355475).toString() === "2028");
+      let diff = 0; const roz = fs.readFileSync(ROZ);
+      for (let i = 0; i < b.length; i++) if (b[i] !== roz[i]) diff++;
+      check(".rox dimuat turun: hanya 1 bait berbeza dari .roz asal", diff === 1);
     }
 
     console.log("== Refresh: kekal Ready ==");
