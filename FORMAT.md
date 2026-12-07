@@ -999,3 +999,66 @@ Perubahan jangkaan dalam salinan `-v20`:
 - Slip disimpan privat dalam Drive — jangan kongsi folder "Slip-Bayaran" secara awam.
 - Jangan dakwa v2.0 live di GitHub Pages selagi Naim belum upload (index.html + sw.js + manifest.json + ikon.svg) DAN deploy semula Code.gs v2.0 (New version, URL kekal).
 - Soalan terbuka lama kekal: maksud nilai grid 6 + int32[2] (34 vs 6 vs 289); peraturan 3 guru tanpa sel 6; Mod B belum diuji dalam aSc untuk semua sekolah (PK HEM + Jitra sudah disahkan 7/12/2026).
+
+---
+
+## §18 — v2.0.1 + v2.0.2 (8/12/2026)
+
+### 18.1 v2.0.1 — "URL Backend Baharu"
+
+- Naim deploy Code.gs v2.0 sebagai deployment BAHARU (bukan New version) — URL baharu `https://script.google.com/macros/s/AKfycbwxlOftwv0LEpYh3dVtzD8w2bNDSrrrg5e73ytdnO2PBAUPmQ7vWyVk_YFW_jWhF5NM/exec` disahkan live v2.0 (doGet "Penukar Relief aSc v2.0"; listAll 202020 diterima, pinAmaran kosong; PIN salah ditolak). URL lama kekal backend v4.4 — jangan guna lagi.
+- Perubahan: index.html baris 5 guna URL baharu; sw.js + ARC_CACHE jadi `arc-relief-v2-0-1`. Tiada perubahan fungsi. Ujian arc7 65/65 kekal.
+
+### 18.2 v2.0.2 — "Baiki Log Masuk Admin: CORS + Ralat Senyap"
+
+- Gejala: selepas v2.0.1 live + backend baharu sah terima PIN, klik Log Masuk Master Admin masih gagal SENYAP dalam pelayar Naim (ujian pelayar live 8/12/2026: klik 3 kali — tiada dashboard, tiada mesej ralat).
+- Punca sebenar: sejak v1.0, `arcPanggilBackend` guna Content-Type `application/json` — cetuskan preflight CORS (OPTIONS) yang Apps Script tolak, jadi `fetch()` throw dalam pelayar sebenar; pengendali Log Masuk tiada try/catch. App lama v4.13 guna `text/plain` (betul). Ujian jsdom tidak tangkap pepijat ini sebab ia jalan Mod Demo + mock backend.
+- Baiki (satu fungsi sahaja): `arcPanggilBackend` kini guna Content-Type `text/plain` DAN tidak pernah reject — semua kegagalan (fetch throw, respons bukan JSON) dipulangkan sebagai `{ok:false, ralat:"Tidak dapat hubungi backend: ..."}` supaya UI sentiasa tunjuk sebab. Backend Code.gs sama bait v2.0.1. Cache sw.js + ARC_CACHE jadi `arc-relief-v2-0-2`.
+- Pengesahan: `_test/ujian-arc8.cjs` baharu **21/21 lulus DUA kali** (header text/plain, fetch gagal/bukan-JSON jadi {ok:false}, log masuk gagal tunjuk ralat, log masuk OK buka dashboard, PIN salah tunjuk "PIN salah.", Mod Demo tidak terjejas). Regresi salinan arc7-v202 **65/65 lulus DUA kali**. `node --check` lulus semua blok `<script>` + sw.js + Code.gs.
+
+---
+
+## §19 — v2.1 "UI 3D Gempak" (8/12/2026)
+
+### 19.1 Skop: ROMBAKAN REKA BENTUK SAHAJA — logik/fungsi TIDAK berubah
+
+- v2.1 disalin bersih dari v2.0.2 (folder v2.0.2 TIDAK disentuh). Satu folder v2.1 yang sedia wujud sebelum kerja ini DIBUANG kerana ia salah: tema "HACKER" gelap penuh pada wajah pembeli, URL backend berbeza, dan baiki CORS v2.0.2 diterbalikkan (`application/json` + reject) — ketiga-tiganya bercanggah dengan spesifikasi v2.1. Kerja ini bina semula dari salinan v2.0.2.
+- BOLEH ubah (sahaja yang berubah): keseluruhan blok `<style>` dalam index.html, 3 pautan Google Fonts dalam `<head>`, `theme-color` meta + manifest, dan rentetan versi paparan.
+- TIDAK berubah (disahkan diff + ujian): semua 87 id elemen sama; struktur DOM di luar `<style>`/`<script>` hanya berbeza pada theme-color, tajuk, 3 pautan fon, dan versi header/footer; blok `<script>` hanya 4 baris berubah — `ARC_VERSI "2.0"→"2.1"`, `ARC_CACHE "arc-relief-v2-0-2"→"arc-relief-v2-1"`, ping demo `versi:"v2.0"→"v2.1"`, lencana `"Dalam talian — Komersial v2.0"→"v2.1"`; `WEB_APP_URL` baris 5 kekal URL baharu; `arcPanggilBackend` kekal `text/plain` + tidak pernah reject; Code.gs sama bait v2.0.2 (disahkan SHA — backend tidak disentuh, JANGAN deploy semula).
+- Pemasangan oleh `_audit/patch_v21.py` (ganti blok `<style>` penuh dengan `_audit/v21_style.css` + penggantian tepat-sekali yang gagal kuat jika penanda tidak dijumpai tepat sekali).
+
+### 19.2 Reka bentuk baharu
+
+- Jenama dikekalkan: teal/zamrud + navy gelap + aksen emas (tiada tukar identiti warna).
+- WAJAH PEMBELI (tema awan cerah): latar gradien langit `linear-gradient(180deg,#bae6fd → #e0f2fe → #ffffff)` + `body::before` 5 blob radial-gradient putih kabur dengan animasi `awanTerapung` 30s perlahan (dimatikan bila `prefers-reduced-motion`); kad putih kaca (`rgba(255,255,255,.94)` + `backdrop-filter:blur(8px)`, jejari 20px, bayang berlapis 1px/12px/28px); header gradien navy `#0b2545 → #123a6d → #0f766e` + garis bawah emas 3px; butang 3D sebenar — gradien teal `#2dd4bf → #0d9488 → #0f766e`, tepi bawah timbul `box-shadow:0 4px 0 #115e59`, `:active translateY(4px)` + bayang mengecut; input bayang dalam + glow fokus teal (`0 0 0 3px rgba(13,148,136,.25)`); label dengan `::before` lencana gradien 3D (titik teal berbayang); tajuk kad navy dengan bar emas bawah (`h2::after` gradien `#f59e0b → #fbbf24`); lencana status "Siap" gradien hijau + glow lembut `0 0 12px rgba(34,197,94,.45)`.
+- WAJAH ADMIN (hacker, kekal gelap): latar `#050805` + grid samar hijau (`linear-gradient(rgba(0,255,65,.05))`), kad `#0a120a` + glow neon `0 0 24px rgba(74,222,128,.14)`; tajuk mono bercahaya; butang hacker 3D — gradien `#22c55e → #166534`, timbul `0 4px 0 #052e16` + glow, `:active translateY(4px)`; input mono gelap + glow fokus hijau.
+- FON (Google Fonts + fallback sistem kukuh — PWA luar talian): tajuk `Poppins` 700 / `Plus Jakarta Sans` 800; badan `Plus Jakarta Sans` / `Inter`; admin mono `JetBrains Mono`. Fallback: `--fon-badan:'Plus Jakarta Sans','Inter',system-ui,...`, `--fon-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,...` — jika CDN tiada, paparan kekal lawa.
+- Semua butang kekal ≥44px (butang 54px, kecil 44px, nav 52px); kontras teks kekal boleh dibaca; animasi hanya awan perlahan (mesra telefon, tidak pening).
+- Versi + cache: `ARC_VERSI="2.1"`, `ARC_CACHE="arc-relief-v2-1"`, sw.js cache sama, manifest + meta `theme_color="#0b2545"` (navy header baharu).
+
+### 19.3 Fail yang berubah (vs v2.0.2)
+
+- `index.html`: 2392 → 2464 baris (blok `<style>` baharu + 3 pautan fon + 6 rentetan versi); tiada perubahan DOM/JS lain.
+- `sw.js`: cache `arc-relief-v2-1` sahaja (+ komen v2.1).
+- `manifest.json`: `theme_color` `#0f766e` → `#0b2545` sahaja.
+- `Code.gs`, `ikon.svg`: tidak berubah (Code.gs sama bait v2.0.2).
+- `_audit/`: `patch_v21.py` (pemasang) + `v21_style.css` (CSS baharu penuh).
+- `_test/`: `ujian-arc9.cjs` (baharu) + salinan regresi `ujian-arc7-v21.cjs` + `ujian-arc8-v21.cjs`.
+
+### 19.4 Ujian baharu — ujian-arc9.cjs (47/47, DUA kali)
+
+`_test/ujian-arc9.cjs` (jsdom — sedar jsdom TIDAK render visual, jadi uji apa yang boleh diuji): §0 fon Google wujud (4 keluarga) + 3 fallback kukuh; §1 gradien langit + awan (`radial-gradient` + `@keyframes awanTerapung` + `prefers-reduced-motion`) + kad kaca bayang berlapis/jejari 20px/blur + header navy→teal + emas + butang 3D (gradien + `0 4px 0` + `:active translateY(4px)`) + `label::before` lencana gradien + input glow fokus + lencana Siap bercahaya + butang ≥44px; §2 versi/cache v2.1 + manifest `#0b2545` + CORS text/plain kekal + Code.gs sama bait v2.0.2 + URL baris 5 kekal + 10 zip lama tidak berubah; §3 DOM muat tanpa ralat jsdom + id penting wujud (`linkAdmin`, `pinAdmin2`, `btnLoginAdmin2`, `adminDash`, `btnHantarBeli` "Hantar", `btnCariAmbil` "Semak Status", + 7 id aliran lain); §4 wajah pembeli masih tanpa "main.spl"/".rox"/"Mod A"/"ff42"; §5 admin kekal gelap (`#050805`/`#0a120a` + grid + glow + mono JetBrains Mono + butang hacker 3D); §6 aliran komersial hidup (demo submit → login admin → Jana → Siap → pembeli Semak Status → butang "Pasang ke aSc" + "Muat Turun Fail"); §7 log masuk live mock-OK buka dashboard + lencana "Dalam talian — Komersial v2.1" + listAll text/plain PIN 202020; §8 spot-check regresi (ff42 sama bait, Jitra 81/42/34/35, Jun TIADA_GURU). **47/47 lulus DUA kali.**
+
+### 19.5 Regresi -v21 (salinan dihalakan ke kod v2.1)
+
+- `ujian-arc7-v21.cjs` **65/65 lulus DUA kali**; `ujian-arc8-v21.cjs` **21/21 lulus DUA kali**.
+- Perubahan jangkaan dalam salinan `-v21` (sahaja): DIR dihalakan ke folder v2.1; versi/cache → `2.1` / `arc-relief-v2-1` (tajuk log, §0 versi/tajuk/sw, arc7 §4 `infoSistem` `/v2\.1/`, arc8 mock ping `versi:"v2.1"` + §4 `versiApp`/`cacheApp`); semakan Code.gs TIDAK diubah (Code.gs v2.1 sama bait v2.0.2/v2.0.1 — arc7 §0 kekal semak `versi: 'v2.0'` dalam Code.gs, arc8 §0 kekal semak sama bait dengan Code.gs v2.0.1 + zip v2.0.1 tidak berubah). Semua ujian TINGKAH LAKU lulus tanpa perubahan.
+- `node --check` lulus: kedua-dua blok `<script>` index.html + sw.js + Code.gs (sebagai salinan `.js`) + ketiga-tiga fail ujian (`ujian-arc9.cjs`, `ujian-arc7-v21.cjs`, `ujian-arc8-v21.cjs`).
+- Folder v2.0.2 tidak disentuh; zip lama tidak berubah (disahkan SHA penuh dalam ujian arc9 §2).
+
+### 19.6 Caveat jujur v2.1
+
+- Rombakan visual sahaja — aliran komersial + backend tidak disentuh. Jangan dakwa v2.1 live selagi Naim belum upload (index.html + sw.js + manifest.json sahaja; Code.gs JANGAN deploy semula).
+- jsdom tidak render visual — rupa sebenar (awan, kilau 3D, fon Google) mesti disahkan Naim secara visual di telefon/pelayar sebenar selepas upload + hard refresh.
+- Fon Google dimuat dari CDN — luar talian, fallback sistem (`Plus Jakarta Sans` tiada → `Inter`/system-ui) kekal lawa; tiada kebergantungan fungsi pada CDN (fon sahaja).
+- `ARC_BAYARAN` masih kosong (menunggu Naim) — kekal seperti v2.0–v2.0.2.

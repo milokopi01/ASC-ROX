@@ -1,3 +1,23 @@
+v2.1 "UI 3D Gempak" (2026-12-08) — ROMBAKAN REKA BENTUK SAHAJA:
+- HANYA rupa berubah, TIADA perubahan fungsi/backend: CSS baharu +
+  fon Google (Plus Jakarta Sans / Poppins / Inter / JetBrains Mono
+  + fallback sistem kukuh bila luar talian). Logik, aliran pembeli/
+  admin/demo/senyap/laporan ralat, Code.gs dan URL backend TIDAK
+  disentuh (Code.gs sama bait v2.0.2 — JANGAN deploy semula).
+- Wajah pembeli: tema awan cerah (langit biru pucat -> putih, awan
+  terapung halus), kad putih kaca timbul, butang 3D teal (tekan ke
+  bawah bila ditekan), header navy -> teal + aksen emas.
+- Wajah admin: kekal gelap gaya hacker (grid + glow neon hijau,
+  butang hacker 3D, tajuk monospace JetBrains Mono bercahaya).
+- UPLOAD: ganti index.html + sw.js + manifest.json SAHAJA di repo
+  (ganti v2.0.2). Code.gs JANGAN deploy semula. Hard refresh —
+  cache PWA baharu: arc-relief-v2-1. Versi dipaparkan: v2.1.
+- Ujian: _test/ujian-arc9.cjs 47/47 (DUA kali); regresi arc7-v21
+  65/65 + arc8-v21 21/21 (masing-masing DUA kali); node --check
+  lulus semua skrip + sw.js + Code.gs. Rupa sebenar (awan, kilau
+  3D, fon) perlu disahkan secara visual di peranti selepas upload.
+
+================================================================
 v2.0.2 (2026-12-08) — BAIKI LOG MASUK ADMIN (CORS + ralat senyap):
 - PUNCA SEBENAR: sejak v1.0, app hantar permintaan ke backend dengan
   Content-Type application/json — itu cetuskan preflight CORS (OPTIONS)

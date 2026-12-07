@@ -1,0 +1,157 @@
+<style>
+  /* ============ v2.1 "UI 3D Gempak" — ROMBAKAN REKA BENTUK SAHAJA ============
+     Logik/fungsi/ID/DOM/teks TIDAK berubah dari v2.0.2. Hanya CSS + fon.
+     Wajah pembeli: awan cerah (langit → putih), kad kaca timbul, butang 3D.
+     Wajah admin: kekal gelap gaya hacker (lihat blok #wajahAdmin di bawah).
+     Fon: Google Fonts (Plus Jakarta Sans / Poppins / Inter / JetBrains Mono)
+     + fallback sistem kukuh — PWA luar talian mesti kekal lawa tanpa CDN. */
+  :root{
+    --teal:#0d9488; --teal-gelap:#0f766e; --teal-muda:#ccfbf1;
+    --slate:#0f172a; --slate2:#1e293b; --slate3:#334155;
+    --navy:#0b2545; --navy2:#123a6d;
+    --emas:#f59e0b; --emas-gelap:#d97706;
+    --latar:#f1f5f9; --kad:#ffffff; --teks:#0f172a; --muted:#64748b;
+    --garis:#e2e8f0; --amber:#b45309; --amber-bg:#fef3c7; --merah:#b91c1c; --merah-bg:#fee2e2;
+    --hijau:#15803d; --hijau-bg:#dcfce7;
+    --fon-tajuk:'Poppins','Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    --fon-badan:'Plus Jakarta Sans','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    --fon-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,'Liberation Mono',monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--fon-badan);color:var(--teks);line-height:1.55;
+    background:linear-gradient(180deg,#bae6fd 0%,#e0f2fe 34%,#f0f9ff 62%,#ffffff 100%) fixed}
+  /* Awan terapung halus — blob radial-gradient kabur, gerak perlahan */
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(240px 74px at 12% 16%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),
+      radial-gradient(320px 96px at 86% 7%,rgba(255,255,255,.9),rgba(255,255,255,0) 70%),
+      radial-gradient(280px 84px at 72% 44%,rgba(255,255,255,.75),rgba(255,255,255,0) 70%),
+      radial-gradient(210px 64px at 24% 70%,rgba(255,255,255,.7),rgba(255,255,255,0) 70%),
+      radial-gradient(360px 104px at 56% 90%,rgba(255,255,255,.85),rgba(255,255,255,0) 70%);
+    animation:awanTerapung 30s ease-in-out infinite alternate}
+  @keyframes awanTerapung{from{transform:translate3d(0,0,0)}to{transform:translate3d(16px,-12px,0)}}
+  @media (prefers-reduced-motion:reduce){body::before{animation:none}}
+  header,nav,main,footer{position:relative;z-index:1}
+  header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 55%,var(--teal-gelap) 100%);color:#fff;padding:22px 16px 18px;
+    border-bottom:3px solid var(--emas);
+    box-shadow:0 4px 0 rgba(11,37,69,.25),0 12px 28px rgba(11,37,69,.28)}
+  .bungkus{max-width:880px;margin:0 auto;padding:0 14px}
+  header h1{margin:0;font-family:var(--fon-tajuk);font-size:27px;font-weight:700;letter-spacing:.2px;
+    text-shadow:0 2px 0 rgba(11,37,69,.45),0 4px 14px rgba(0,0,0,.35)}
+  header p{margin:6px 0 0;color:#dbeafe;font-size:14px}
+  .lencana{display:inline-block;margin-top:10px;padding:5px 14px;border-radius:999px;font-size:13px;font-weight:700;
+    background:linear-gradient(180deg,#2dd4bf,#0d9488);color:#fff;border:1px solid rgba(255,255,255,.55);
+    box-shadow:0 2px 0 #0f766e,0 6px 14px rgba(13,148,136,.45),inset 0 1px 0 rgba(255,255,255,.5)}
+  .lencana.demo{background:#475569}
+  nav{display:flex;gap:8px;padding:12px 14px 0;max-width:880px;margin:0 auto}
+  nav button{flex:1;min-height:52px;border:2px solid var(--teal-gelap);border-radius:16px;background:rgba(255,255,255,.94);color:var(--teal-gelap);
+    font-family:var(--fon-badan);font-size:17px;font-weight:700;cursor:pointer;
+    box-shadow:0 3px 0 #99f6e4,0 8px 18px rgba(11,37,69,.14),inset 0 1px 0 #fff;transition:transform .08s ease,box-shadow .08s ease}
+  nav button:active{transform:translateY(3px);box-shadow:0 0 0 #99f6e4,0 3px 8px rgba(11,37,69,.14)}
+  nav button.aktif{background:linear-gradient(180deg,#14b8a6,#0f766e);color:#fff;
+    box-shadow:0 3px 0 #115e59,0 8px 18px rgba(15,118,110,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+  main{max-width:880px;margin:0 auto;padding:14px}
+  .kad{background:rgba(255,255,255,.94);border:1px solid #dbeafe;border-radius:20px;padding:18px;margin-bottom:16px;
+    box-shadow:0 1px 2px rgba(11,37,69,.06),0 12px 28px rgba(11,37,69,.12),0 28px 56px rgba(11,37,69,.10);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .kad h2{margin:0 0 4px;font-family:var(--fon-badan);font-size:20px;font-weight:800;color:var(--navy);letter-spacing:-.01em}
+  .kad h2::after{content:"";display:block;width:46px;height:4px;border-radius:999px;margin-top:7px;
+    background:linear-gradient(90deg,var(--emas),#fbbf24);box-shadow:0 1px 4px rgba(217,119,6,.5)}
+  .kad h3{margin:18px 0 8px;font-family:var(--fon-badan);font-size:16px;font-weight:800;color:var(--slate2)}
+  .kad p{margin:6px 0;color:var(--slate3);font-size:15px}
+  .nota{font-size:13px;color:var(--muted)}
+  label{display:block;font-weight:800;margin:12px 0 4px;font-size:15px;color:var(--navy)}
+  label::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;
+    background:linear-gradient(180deg,#2dd4bf,#0f766e);box-shadow:0 2px 4px rgba(15,118,110,.5)}
+  input[type=text],input[type=password],input[type=date],select{width:100%;min-height:48px;padding:10px 12px;font-family:var(--fon-badan);
+    font-size:16px;border:2px solid #cbd5e1;border-radius:12px;background:#fff;color:var(--teks);
+    box-shadow:inset 0 2px 6px rgba(11,37,69,.08)}
+  input[type=text]:focus,input[type=password]:focus,input[type=date]:focus,select:focus{outline:none;border-color:var(--teal);
+    box-shadow:inset 0 2px 6px rgba(11,37,69,.06),0 0 0 3px rgba(13,148,136,.25),0 0 14px rgba(13,148,136,.30)}
+  input[type=file]{width:100%;font-size:15px;padding:8px 0}
+  input[readonly]{background:#f8fafc;color:var(--slate3)}
+  .butang{display:block;width:100%;min-height:54px;margin-top:16px;border:0;border-radius:14px;
+    background:linear-gradient(180deg,#2dd4bf 0%,#0d9488 45%,#0f766e 100%);color:#fff;
+    font-family:var(--fon-badan);font-size:18px;font-weight:800;letter-spacing:.02em;cursor:pointer;
+    box-shadow:0 4px 0 #115e59,0 10px 20px rgba(15,118,110,.35),inset 0 1px 0 rgba(255,255,255,.45);
+    transition:transform .08s ease,box-shadow .08s ease,filter .12s ease}
+  .butang:hover{filter:brightness(1.06)}
+  .butang:active{transform:translateY(4px);box-shadow:0 0 0 #115e59,0 3px 8px rgba(15,118,110,.3),inset 0 1px 0 rgba(255,255,255,.4)}
+  .butang:disabled{background:#94a3b8;box-shadow:0 3px 0 #64748b;cursor:not-allowed;filter:none}
+  .butang.kedua{background:rgba(255,255,255,.96);color:var(--teal-gelap);border:2px solid var(--teal-gelap);
+    box-shadow:0 3px 0 #99f6e4,0 6px 14px rgba(15,118,110,.18),inset 0 1px 0 #fff}
+  .butang.kedua:active{box-shadow:0 0 0 #99f6e4,0 2px 6px rgba(15,118,110,.16)}
+  .butang.bahaya{background:linear-gradient(180deg,#f87171,#b91c1c);box-shadow:0 4px 0 #7f1d1d,0 10px 20px rgba(185,28,28,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+  .butang.bahaya:active{box-shadow:0 0 0 #7f1d1d,0 3px 8px rgba(185,28,28,.3)}
+  .butang.kecil{width:auto;display:inline-block;min-height:44px;font-size:15px;padding:8px 18px;margin:8px 8px 0 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:560px){.grid2{grid-template-columns:1fr}}
+  .ringkasan{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  @media (max-width:560px){.ringkasan{grid-template-columns:repeat(2,1fr)}}
+  .kotak{background:linear-gradient(180deg,#f0fdfa,#ccfbf1);border:1px solid #99f6e4;border-radius:14px;padding:10px;text-align:center;
+    box-shadow:0 1px 2px rgba(11,37,69,.06),0 8px 18px rgba(11,37,69,.10)}
+  .kotak b{display:block;font-size:24px;color:var(--teal-gelap)}
+  .kotak span{font-size:13px;color:var(--slate3)}
+  .mod{font-weight:800;padding:2px 10px;border-radius:999px;font-size:13px}
+  .mod.a{background:var(--hijau-bg);color:var(--hijau)}
+  .mod.b{background:var(--amber-bg);color:var(--amber)}
+  .amaran{background:var(--amber-bg);border:1px solid #f59e0b;color:#78350f;border-radius:14px;padding:12px;margin-top:12px;font-size:15px;
+    box-shadow:0 1px 2px rgba(11,37,69,.05),0 8px 18px rgba(11,37,69,.08)}
+  .ralat{background:var(--merah-bg);border:1px solid #ef4444;color:#7f1d1d;border-radius:14px;padding:12px;margin-top:12px;font-size:15px;
+    box-shadow:0 1px 2px rgba(11,37,69,.05),0 8px 18px rgba(11,37,69,.08)}
+  .berjaya{background:var(--hijau-bg);border:1px solid #22c55e;color:#14532d;border-radius:14px;padding:12px;margin-top:12px;font-size:15px;
+    box-shadow:0 1px 2px rgba(11,37,69,.05),0 8px 18px rgba(11,37,69,.08)}
+  .senarai{list-style:none;margin:10px 0 0;padding:0}
+  .senarai li{border:1px solid var(--garis);border-radius:14px;padding:12px;margin-bottom:8px;background:#fff;
+    box-shadow:0 1px 2px rgba(11,37,69,.05),0 8px 18px rgba(11,37,69,.08)}
+  .senarai li.dipilih{border-color:var(--teal-gelap);box-shadow:0 0 0 2px var(--teal-muda),0 0 14px rgba(13,148,136,.3)}
+  .senarai .tajuk{font-weight:800}
+  .senarai .meta{font-size:13px;color:var(--muted)}
+  .tag-status{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800}
+  .tag-status.Baru{background:#e0e7ff;color:#3730a3}
+  .tag-status.Siap{background:linear-gradient(180deg,#dcfce7,#bbf7d0);color:var(--hijau);border:1px solid #86efac;
+    box-shadow:0 0 12px rgba(34,197,94,.45),inset 0 1px 0 rgba(255,255,255,.7)}
+  footer{max-width:880px;margin:0 auto;padding:8px 14px 28px;color:var(--muted);font-size:13px;text-align:center}
+  .sembunyi{display:none!important}
+  .bukti{font-size:14px}
+  .bukti table{width:100%;border-collapse:collapse;font-size:14px}
+  .bukti td,.bukti th{border:1px solid var(--garis);padding:6px 8px;text-align:left;vertical-align:top}
+  .bukti td.mono,.mono{font-family:var(--fon-mono);font-size:12px;word-break:break-all}
+  .laporan-ralat{margin-top:10px;border:1px solid #f59e0b;border-radius:14px;padding:10px;background:#fffbeb;
+    box-shadow:0 1px 2px rgba(11,37,69,.05),0 8px 18px rgba(11,37,69,.08)}
+  .laporan-ralat summary{cursor:pointer;font-weight:800;color:#92400e}
+  .laporan-ralat pre{max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-family:var(--fon-mono);font-size:12px;background:#fff;border:1px solid var(--garis);border-radius:8px;padding:10px;margin:10px 0}
+  .laporan-ralat .butang{margin-right:8px;margin-bottom:4px}
+  /* v2.1 — wajah admin gaya hacker (KEKAL GELAP; diperkukuh glow + grid + mono) */
+  #wajahAdmin{background:#050805;border-radius:20px;padding:6px 0 14px;
+    background-image:linear-gradient(rgba(0,255,65,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,65,.05) 1px,transparent 1px);background-size:32px 32px;
+    box-shadow:0 1px 2px rgba(0,0,0,.5),0 12px 28px rgba(0,0,0,.55)}
+  #wajahAdmin .kad{background:#0a120a;border:1px solid #14532d;color:#bbf7d0;
+    box-shadow:0 0 24px rgba(74,222,128,.14),0 1px 3px rgba(0,0,0,.6)}
+  #wajahAdmin .kad h2,#wajahAdmin .kad h3{color:#4ade80;font-family:var(--fon-mono);letter-spacing:.04em;text-shadow:0 0 12px rgba(0,255,65,.4)}
+  #wajahAdmin .kad h2::after{background:linear-gradient(90deg,#22c55e,#4ade80);box-shadow:0 0 8px rgba(0,255,65,.5)}
+  #wajahAdmin .kad p,#wajahAdmin .kad label{color:#bbf7d0}
+  #wajahAdmin .kad label::before{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 0 8px rgba(0,255,65,.6)}
+  #wajahAdmin .nota{color:#86efac}
+  #wajahAdmin input[type=text],#wajahAdmin input[type=password],#wajahAdmin input[type=date]{background:#020617;color:#a7f3d0;border-color:#14532d;font-family:var(--fon-mono);
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.7)}
+  #wajahAdmin input[type=text]:focus,#wajahAdmin input[type=password]:focus,#wajahAdmin input[type=date]:focus{border-color:#4ade80;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 0 0 2px rgba(74,222,128,.3),0 0 14px rgba(74,222,128,.3)}
+  #wajahAdmin .butang{background:linear-gradient(180deg,#22c55e,#166534);font-family:var(--fon-mono);letter-spacing:.06em;
+    box-shadow:0 4px 0 #052e16,0 0 18px rgba(34,197,94,.4),inset 0 1px 0 rgba(255,255,255,.3)}
+  #wajahAdmin .butang:active{transform:translateY(4px);box-shadow:0 0 0 #052e16,0 0 10px rgba(34,197,94,.3)}
+  #wajahAdmin .butang.kedua{background:transparent;color:#4ade80;border-color:#4ade80;box-shadow:0 0 12px rgba(74,222,128,.2)}
+  #wajahAdmin .butang.bahaya{background:linear-gradient(180deg,#ef4444,#7f1d1d);box-shadow:0 4px 0 #450a0a,0 0 16px rgba(239,68,68,.4)}
+  #wajahAdmin .jadual-admin{width:100%;border-collapse:collapse;font-size:13px;font-family:var(--fon-mono)}
+  #wajahAdmin .jadual-admin th,#wajahAdmin .jadual-admin td{border:1px solid #14532d;padding:6px 8px;text-align:left;vertical-align:top}
+  #wajahAdmin .jadual-admin th{color:#4ade80;background:#052e16}
+  #wajahAdmin .jadual-admin button{background:#166534;color:#fff;border:0;border-radius:8px;padding:6px 10px;margin:2px 4px 2px 0;cursor:pointer;font-size:13px;font-family:var(--fon-mono)}
+  #wajahAdmin .log{background:#000;border:1px solid #14532d;border-radius:10px;padding:12px;font-family:var(--fon-mono);font-size:13px;color:#4ade80;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;
+    box-shadow:inset 0 2px 10px rgba(0,0,0,.8),0 0 14px rgba(0,255,65,.12)}
+  #wajahAdmin .tag-status.Baru{background:#1e3a8a;color:#bfdbfe}
+  #wajahAdmin a{color:#4ade80}
+  #wajahAdmin .amaran{background:#451a03;border-color:#f59e0b;color:#fde68a}
+  #wajahAdmin .ralat{background:#450a0a;border-color:#ef4444;color:#fecaca}
+  #wajahAdmin .berjaya{background:#052e16;border-color:#22c55e;color:#bbf7d0}
+  .pautan-admin{display:block;text-align:center;margin-top:6px;color:var(--muted);font-size:14px}
+</style>
