@@ -1,0 +1,38 @@
+LAPORAN RALAT — Penukar Relief aSc
+Versi app: v1.2.2 (cache PWA: arc-relief-v1-2-2)
+Tarikh/masa laporan: 7/12/2026 12:00:52 (waktu tempatan peranti)
+
+== Langkah yang gagal ==
+Langkah: hurai .roz
+Fungsi: arcHuraiRoz
+Mesej ralat penuh: Tahun dalam fail .roz tidak sah (“20XX”). Fail mungkin rosak.
+
+== Fail ==
+Nama fail: SK_SELAMA_2026.roz
+Fail .roz: 402017 bait
+SHA-256 .roz: 816f9cd7f6caacf57746d949b7e8073f51774ab35bec9c5572d835f065d4e6db
+
+== Nilai mentah yang sempat dibaca (.roz) ==
+Label tahun #1167: offset 355471, bait panjang = 4, teks mentah = "20XX"
+Nama sekolah #1166: offset 355482, bait panjang = 29, teks mentah = "SEKOLAH KEBANGSAAN SELAMA (K)"
+
+== Kiraan penanda yang diimbas (.roz) ==
+#1167 (tahun): 1
+#1166 (sekolah): 1
+GURU; (penanda guru lama): 18
+GURU <TEKS>; (penanda guru + nama pendek): 0
+#3375 (subjek): 25
+#3956 (kelas): 17
+3| (rekod bilik): 13
+KELAS;: 28
+ - KELAS; (nama pendek lama): 28
+CLASSTT (kelas): 34
+
+== Kiraan hurai ==
+Tiada kiraan hurai — fail gagal dihurai sebelum sempat dikira.
+
+== Petunjuk automatik ==
+- Label tahun "20XX" bukan format 4 digit (cth "2026") atau sesi (cth "2026/2027") — parser tidak dapat tentukan tahun data.
+
+== Nota privasi ==
+Laporan ini TIDAK mengandungi kandungan bait fail, kata laluan atau data peribadi — hanya nama fail, saiz, SHA-256, kiraan penanda dan nilai label. Untuk pembaikan penuh, AI mungkin masih perlukan fail .roz asal untuk mengesahkan pembaikan.
