@@ -1,0 +1,367 @@
+/* ================= v2.0 (KOMERSIAL) — Wajah Pembeli + Wajah Admin ================= */
+/* Portal lama (v1.0–v1.3) DIGANTIKAN oleh aliran komersial ini. Fungsi lama
+   arcLukisSenarai / arcBukaJanaAdmin / arcMuatSenaraiAdmin / arcPasangTabPortal
+   dibuang dan diganti dengan yang di bawah. Logik penjanaan (arcJanaDariRoz,
+   arcPasangSenyap, arcTampalTarikhSpl, Laporan Ralat) TIDAK diubah. */
+function arcTunjukWajah(nama){
+  const p=document.getElementById("wajahPembeli");
+  const a=document.getElementById("wajahAdmin");
+  if(p) p.classList.toggle("sembunyi", nama!=="pembeli");
+  if(a) a.classList.toggle("sembunyi", nama!=="admin");
+  try{ window.scrollTo(0,0); }catch(e){}
+}
+
+/* ---------- WAJAH PEMBELI: senarai permohonan (minimalis — tiada nama fail teknikal) ---------- */
+function arcLukisSenaraiPembeli(el, senarai, kod){
+  el.innerHTML="";
+  if(!senarai || senarai.length===0){ el.innerHTML="<li>Tiada rekod.</li>"; return; }
+  for(const r of senarai){
+    const li=document.createElement("li");
+    const statusTeks = r.status==="Siap" ? "Siap — fail anda sudah sedia." : "Dalam proses — admin sedang semak bayaran anda.";
+    li.innerHTML="<div class=\"tajuk\">"+arcLoloskHtml(r.kod)+" — "+arcLoloskHtml(r.namaPendek)+"</div>"
+      +"<div class=\"meta\">"+arcLoloskHtml(r.id)+" • "+arcLoloskHtml(r.tarikh)+"</div>"
+      +"<span class=\"tag-status "+r.status+"\">"+r.status+"</span> "
+      +"<div class=\"meta\">"+statusTeks+"</div>";
+    if(r.status==="Siap"){
+      const bPasang=document.createElement("button");
+      bPasang.className="butang kecil"; bPasang.type="button"; bPasang.textContent="Pasang ke aSc";
+      bPasang.addEventListener("click", ()=>arcAmbilPasang(r, kod, li));
+      li.appendChild(bPasang);
+      const bMuat=document.createElement("button");
+      bMuat.className="butang kecil kedua"; bMuat.type="button"; bMuat.textContent="Muat Turun Fail";
+      bMuat.addEventListener("click", async ()=>{
+        const j=await arcPanggilBackend("ambilHasil", {id:r.id, kod:kod});
+        if(!j.ok){ alert(j.ralat||"Gagal ambil fail."); return; }
+        const spl=arcB64KeBait(j.splB64), rox=arcB64KeBait(j.roxB64);
+        const thn=j.tarikhMula ? String(j.tarikhMula).slice(0,4) : "2026";
+        const namaRox=arcNamaRoxDariSpl(spl) || arcNamaFailRox(j.namaPendek||r.namaPendek, thn);
+        const zip=arcBinaZip([{nama:"main.spl", data:spl}, {nama:namaRox, data:rox}]);
+        arcMuatTurun("Relief-"+r.kod+"-"+(j.tarikhMula||"")+".zip", zip, "application/zip");
+      });
+      li.appendChild(bMuat);
+    }
+    el.appendChild(li);
+  }
+}
+async function arcAmbilPasang(r, kod, li){
+  try{
+    const j=await arcPanggilBackend("ambilHasil", {id:r.id, kod:kod});
+    if(!j.ok) throw new Error(j.ralat||"Gagal ambil fail.");
+    const spl=arcB64KeBait(j.splB64), rox=arcB64KeBait(j.roxB64);
+    const thn=j.tarikhMula ? String(j.tarikhMula).slice(0,4) : "2026";
+    const namaRox=arcNamaRoxDariSpl(spl) || arcNamaFailRox(j.namaPendek||r.namaPendek, thn);
+    const hasil={spl:spl, rox:rox, namaRox:namaRox, dataRoz:{sekolah:"", namaPendek:j.namaPendek||r.namaPendek}};
+    let handle=null;
+    try{ handle=await arcFolderBaca(); }catch(e){}
+    if(!handle){
+      handle=await arcPilihFolderRelief();
+      if(handle) await arcFolderSimpan(handle);
+    }
+    const pasang=await arcPasangSenyap(hasil, {handleFolder:handle});
+    const ok=document.createElement("div");
+    ok.className="berjaya";
+    ok.textContent="Siap! Fail relief sudah dipasang ke folder aSc anda ("+(pasang.folder||"folder yang dipilih")+"). Buka aSc Substitution untuk guna relief ini.";
+    li.appendChild(ok);
+  }catch(e){
+    if(e && (e.arcKod==="KEBENARAN_DITOLAK" || e.arcKod==="PERLU_FOLDER")){
+      // Jatuh-balik: muat turun ZIP (fail sudah siap dan selamat).
+      try{
+        const j2=await arcPanggilBackend("ambilHasil", {id:r.id, kod:kod});
+        if(!j2.ok) throw new Error(j2.ralat||"Gagal ambil fail.");
+        const spl2=arcB64KeBait(j2.splB64), rox2=arcB64KeBait(j2.roxB64);
+        const thn2=j2.tarikhMula ? String(j2.tarikhMula).slice(0,4) : "2026";
+        const namaRox2=arcNamaRoxDariSpl(spl2) || arcNamaFailRox(j2.namaPendek||r.namaPendek, thn2);
+        const zip=arcBinaZip([{nama:"main.spl", data:spl2}, {nama:namaRox2, data:rox2}]);
+        arcMuatTurun("Relief-"+r.kod+"-"+(j2.tarikhMula||"")+".zip", zip, "application/zip");
+        const am=document.createElement("div");
+        am.className="amaran";
+        am.textContent="Pasang ke aSc tidak dapat diteruskan ("+e.message+") — fail diberi sebagai muat turun. Guna Chrome/Edge dan tetapkan folder aSc untuk pasang senyap.";
+        li.appendChild(am);
+      }catch(e2){ alert(e2.message||"Gagal ambil fail."); }
+      return;
+    }
+    const er=document.createElement("div");
+    er.className="ralat";
+    er.textContent="Pasang ke aSc gagal: "+(e.message||e);
+    li.appendChild(er);
+  }
+}
+let arcRozBeli=null, arcDataRozBeli=null, arcNamaRozBeli="";
+function arcPasangPembeli(){
+  const failRoz=document.getElementById("failRozBeli");
+  const kodEl=document.getElementById("kodBeli");
+  const failSlip=document.getElementById("failSlipBeli");
+  const infoBayaran=document.getElementById("infoBayaran");
+  if(ARC_BAYARAN && (ARC_BAYARAN.harga||ARC_BAYARAN.bank||ARC_BAYARAN.noAkaun)){
+    infoBayaran.className="berjaya";
+    infoBayaran.innerHTML="<b>Maklumat bayaran</b><br>"
+      +(ARC_BAYARAN.harga?("Harga: <b>"+arcLoloskHtml(ARC_BAYARAN.harga)+"</b><br>"):"")
+      +(ARC_BAYARAN.bank?("Bank: <b>"+arcLoloskHtml(ARC_BAYARAN.bank)+"</b><br>"):"")
+      +(ARC_BAYARAN.noAkaun?("No. akaun: <b>"+arcLoloskHtml(ARC_BAYARAN.noAkaun)+"</b><br>"):"")
+      +(ARC_BAYARAN.namaAkaun?("Nama akaun: <b>"+arcLoloskHtml(ARC_BAYARAN.namaAkaun)+"</b>"):"");
+  } else {
+    infoBayaran.className="amaran";
+    infoBayaran.innerHTML="<b>Maklumat bayaran</b><br>Hubungi admin untuk maklumat bayaran.";
+  }
+  let slipBeli=null; // {b64, nama, mime, saiz}
+  failRoz.addEventListener("change", async ()=>{
+    const f=failRoz.files && failRoz.files[0];
+    const el=document.getElementById("statusBeli");
+    if(!f){ arcRozBeli=null; arcDataRozBeli=null; document.getElementById("infoSekolahBeli").textContent=""; return; }
+    try{
+      const b=await arcBacaFailSebagaiBait(f);
+      const data=arcHuraiRoz(b);
+      arcSemakAdaGuru(data); // SEKAT 0 guru awal — jangan hantar permohonan yang aSc akan tolak
+      arcRozBeli=b; arcDataRozBeli=data; arcNamaRozBeli=f.name||"fail.roz";
+      document.getElementById("infoSekolahBeli").textContent="Sekolah: "+data.sekolah+" — fail diterima.";
+    }catch(e){
+      arcRozBeli=null; arcDataRozBeli=null;
+      arcTunjukRalatDenganLaporan(el, e.message, {namaFail:f.name||"fail.roz", rozBait:null, langkah:"hurai .roz (Pembeli: hantar)", fungsi:"arcHuraiRoz", ralat:e, dataSepara:null});
+    }
+  });
+  failSlip.addEventListener("change", async ()=>{
+    const f=failSlip.files && failSlip.files[0];
+    slipBeli=null;
+    if(!f) return;
+    const el=document.getElementById("statusBeli");
+    const MIME_SLIP=["image/jpeg","image/png","image/gif","image/webp","application/pdf"];
+    if(MIME_SLIP.indexOf(f.type||"")<0){ arcTunjukStatus(el,"ralat","Slip mesti gambar atau PDF."); failSlip.value=""; return; }
+    if(f.size>5*1024*1024){ arcTunjukStatus(el,"ralat","Slip melebihi had 5 MB."); failSlip.value=""; return; }
+    try{ const b=await arcBacaFailSebagaiBait(f); slipBeli={b64:arcBaitKeB64(b), nama:f.name||"slip", mime:f.type||"application/octet-stream", saiz:f.size}; }
+    catch(e){ arcTunjukStatus(el,"ralat","Gagal baca slip: "+e.message); }
+  });
+  document.getElementById("btnHantarBeli").addEventListener("click", async ()=>{
+    const el=document.getElementById("statusBeli");
+    const kod=kodEl.value.trim().toUpperCase();
+    if(!arcRozBeli){ arcTunjukStatus(el,"ralat","Pilih fail .roz sekolah anda dahulu."); return; }
+    if(!kod){ arcTunjukStatus(el,"ralat","Masukkan kod sekolah."); return; }
+    if(!slipBeli){ arcTunjukStatus(el,"ralat","Muat naik slip pembayaran (gambar atau PDF)."); return; }
+    const pendek=(arcDataRozBeli && arcDataRozBeli.namaPendek)||"SEKOLAH";
+    const j=await arcPanggilBackend("submit", {kod:kod, namaPendek:pendek, namaFail:arcNamaRozBeli, rozB64:arcBaitKeB64(arcRozBeli), slipB64:slipBeli.b64, slipNama:slipBeli.nama, slipMime:slipBeli.mime});
+    if(j.ok){
+      arcTunjukStatus(el,"berjaya","Dihantar! Nombor rujukan anda: "+j.id+". Admin akan semak bayaran anda. Semak status dengan kod sekolah anda di bawah.");
+      failRoz.value=""; failSlip.value=""; kodEl.value=""; slipBeli=null; arcRozBeli=null; arcDataRozBeli=null;
+      document.getElementById("infoSekolahBeli").textContent="";
+      document.getElementById("kodAmbil").value=kod;
+    } else {
+      arcTunjukRalatDenganLaporan(el, j.ralat||"Gagal hantar.", {namaFail:arcNamaRozBeli||"fail.roz", rozBait:arcRozBeli, langkah:"hantar permohonan (Pembeli)", fungsi:"arcPanggilBackend", ralat:new Error(j.ralat||"Gagal hantar."), dataSepara:arcDataRozBeli});
+    }
+  });
+  document.getElementById("btnCariAmbil").addEventListener("click", async ()=>{
+    const kod=document.getElementById("kodAmbil").value.trim().toUpperCase();
+    const el=document.getElementById("statusAmbil");
+    const sen=document.getElementById("senaraiAmbil");
+    if(!kod){ arcTunjukStatus(el,"ralat","Masukkan kod sekolah."); return; }
+    const j=await arcPanggilBackend("listSaya", {kod:kod});
+    if(!j.ok){ sen.innerHTML=""; arcTunjukStatus(el,"ralat", j.ralat||"Gagal cari."); return; }
+    if(!j.senarai || j.senarai.length===0){ sen.innerHTML=""; arcTunjukStatus(el,"amaran","Tiada rekod untuk kod ini. Semak kod sekolah anda."); return; }
+    el.innerHTML="";
+    arcLukisSenaraiPembeli(sen, j.senarai, kod);
+  });
+  document.getElementById("linkAdmin").addEventListener("click", (e)=>{ e.preventDefault(); arcTunjukWajah("admin"); });
+}
+
+/* ---------- WAJAH ADMIN (hacker): jadual pembelian ---------- */
+function arcLukisJadualAdmin(senarai){
+  const tb=document.getElementById("badanJadual");
+  const stat=document.getElementById("statAdmin");
+  tb.innerHTML="";
+  if(!senarai || senarai.length===0){
+    tb.innerHTML="<tr><td colspan=\"7\">Tiada pembelian.</td></tr>";
+    if(stat) stat.textContent="0 rekod.";
+    return;
+  }
+  const baru=senarai.filter(r=>r.status==="Baru").length;
+  const siap=senarai.filter(r=>r.status==="Siap").length;
+  if(stat) stat.textContent=senarai.length+" rekod — "+baru+" Baru, "+siap+" Siap.";
+  for(const r of senarai){
+    const tr=document.createElement("tr");
+    const slipHtml=(r.adaSlip||r.slipNama) ? "<button type=\"button\" data-slip=\""+r.id+"\">Lihat Slip</button> "+arcLoloskHtml(r.slipNama||"") : "—";
+    tr.innerHTML="<td>"+arcLoloskHtml(r.tarikh||"")+"</td><td>"+arcLoloskHtml(r.kod)+"</td><td>"+arcLoloskHtml(r.namaPendek)+"</td><td>"+arcLoloskHtml(r.namaFail||"")+"</td><td><span class=\"tag-status "+r.status+"\">"+r.status+"</span></td><td>"+slipHtml+"</td><td></td>";
+    const tdTindakan=tr.children[6];
+    const bSlip=tr.querySelector("[data-slip]");
+    if(bSlip) bSlip.addEventListener("click", ()=>arcLihatSlip(r));
+    const bJana=document.createElement("button");
+    bJana.type="button"; bJana.textContent="Jana";
+    bJana.addEventListener("click", ()=>arcBukaJanaAdmin2(r));
+    tdTindakan.appendChild(bJana);
+    const bPadam=document.createElement("button");
+    bPadam.type="button"; bPadam.textContent="Padam";
+    bPadam.addEventListener("click", async ()=>{
+      if(!confirm("Padam permohonan "+r.id+" ("+r.kod+")? Slip dan fail berkaitan turut dipadam.")) return;
+      const j=await arcPanggilBackend("deleteSubmission", {pin:arcPinSemasa(), id:r.id});
+      if(j.ok) arcMuatSenaraiAdmin2(); else alert(j.ralat||"Gagal padam.");
+    });
+    tdTindakan.appendChild(bPadam);
+    tb.appendChild(tr);
+  }
+}
+async function arcLihatSlip(r){
+  const kotak=document.getElementById("kotakSlip");
+  const pra=document.getElementById("slipPratonton");
+  document.getElementById("slipNamaFail").textContent=r.slipNama||"";
+  pra.innerHTML="Memuat slip…";
+  kotak.classList.remove("sembunyi");
+  const j=await arcPanggilBackend("getSlip", {pin:arcPinSemasa(), id:r.id});
+  if(!j.ok){ pra.innerHTML="<span class=\"ralat\">"+arcLoloskHtml(j.ralat||"Gagal muat slip.")+"</span>"; return; }
+  const url="data:"+j.slipMime+";base64,"+j.slipB64;
+  if((j.slipMime||"").indexOf("image/")===0){
+    pra.innerHTML="<img src=\""+url+"\" alt=\"Slip pembayaran\" style=\"max-width:100%;border:1px solid #14532d;border-radius:8px\">";
+  } else {
+    pra.innerHTML="<iframe src=\""+url+"\" style=\"width:100%;height:480px;border:1px solid #14532d;border-radius:8px\"></iframe>";
+  }
+}
+async function arcBukaJanaAdmin2(r){
+  arcDipilih=r;
+  document.getElementById("janaBox2").classList.remove("sembunyi");
+  document.getElementById("janaInfo2").textContent=r.kod+" — "+r.namaPendek+" • "+r.namaFail+" • ID "+r.id;
+  const infoEl=document.getElementById("janaTemplatInfo2");
+  arcRozDipilih=null; arcDataRozDipilih=null;
+  infoEl.textContent="Mengambil fail .roz permohonan…";
+  let roz=null;
+  try{
+    const ambil=await arcPanggilBackend("getRoz", {pin:arcPinSemasa(), id:r.id});
+    if(!ambil.ok) throw new Error(ambil.ralat||"Gagal ambil fail .roz permohonan.");
+    roz=arcB64KeBait(ambil.rozB64);
+    const data=arcHuraiRoz(roz);
+    arcRozDipilih=roz; arcDataRozDipilih=data;
+    document.getElementById("btnJanaAdmin2").disabled=false;
+    try{ arcSemakAdaGuru(data); }catch(e){
+      // SEKAT SEPENUHNYA (keputusan aSc 7/12/2026) — permohonan 0 guru
+      // tidak boleh di-Jana, walaupun ia permohonan lama.
+      arcTunjukRalatDenganLaporan(infoEl, "Fail .roz permohonan ini tiada guru ("+data.guru.length+" guru, "+data.subjek.length+" subjek, "+data.kelas.length+" kelas, "+data.bilik.length+" bilik) — "+data.sekolah+" ("+data.tahun+"). "+e.message, {namaFail:r.namaFail||"fail.roz", rozBait:roz, langkah:"semak guru (Admin: Jana)", fungsi:"arcSemakAdaGuru", ralat:e, dataSepara:data});
+      document.getElementById("btnJanaAdmin2").disabled=true;
+      const tm0=document.getElementById("tarikhMulaAdmin2");
+      if(!tm0.value) tm0.value=arcTarikhKeInput(new Date());
+      arcKemasTarikhAkhir(tm0, document.getElementById("tarikhAkhirAdmin2"));
+      return;
+    }
+    const rujukan=Object.keys(ARC_PEMALAR.id.guru);
+    const setData=new Set(data.guru.map((g)=>g.nama));
+    const modA=setData.size===rujukan.length && rujukan.every((n)=>setData.has(n));
+    infoEl.textContent="Fail .roz sudah dihurai: "+data.sekolah+" ("+data.tahun+") — "+data.guru.length+" guru, "+data.subjek.length+" subjek, "+data.kelas.length+" kelas, "+data.bilik.length+" bilik. Mod jangkaan: "+(modA?"A (SK SELAMA, disahkan)":"B (belum disahkan dalam aSc)")+". Jana akan bina main.spl + .rox dari .roz ini.";
+  }catch(e){
+    arcTunjukRalatDenganLaporan(infoEl, "Gagal hurai fail .roz permohonan: "+e.message, {namaFail:r.namaFail||"fail.roz", rozBait:roz, langkah:"hurai .roz (Admin: Jana)", fungsi:"arcHuraiRoz", ralat:e, dataSepara:null});
+  }
+  const tm=document.getElementById("tarikhMulaAdmin2");
+  if(!tm.value) tm.value=arcTarikhKeInput(new Date());
+  arcKemasTarikhAkhir(tm, document.getElementById("tarikhAkhirAdmin2"));
+}
+async function arcMuatSenaraiAdmin2(){
+  const j=await arcPanggilBackend("listAll", {pin:arcPinSemasa()});
+  const am=document.getElementById("amaranPinAdmin");
+  if(!j.ok){ arcLukisJadualAdmin([]); const st=document.getElementById("statAdmin"); if(st) st.textContent=j.ralat||"Gagal muat senarai."; return; }
+  if(am){
+    if(j.pinAmaran){ am.textContent="Amaran PIN: "+j.pinAmaran; am.classList.remove("sembunyi"); }
+    else am.classList.add("sembunyi");
+  }
+  arcLukisJadualAdmin(j.senarai||[]);
+  arcKemasInfoSistem(j);
+}
+async function arcMuatSenaraiAdmin(){ return arcMuatSenaraiAdmin2(); }
+async function arcKemasInfoSistem(j){
+  const el=document.getElementById("infoSistem");
+  if(!el){ return; }
+  const senarai=(j&&j.senarai)?j.senarai:[];
+  const tulis=(pingTeks)=>{
+    el.textContent="> versi app: v"+ARC_VERSI+" (cache: "+ARC_CACHE+")\n> backend: "+WEB_APP_URL+"\n> ping: "+pingTeks+"\n> rekod: "+senarai.length+" ("+senarai.filter(r=>r.status==="Baru").length+" Baru / "+senarai.filter(r=>r.status==="Siap").length+" Siap)\n> mod: "+(arcModDemo()?"DEMO (data dalam pelayar ini sahaja)":"LIVE");
+    const lap=document.getElementById("laporanTerakhir");
+    if(lap) lap.textContent=arcLaporanTerakhirTeks||"Tiada laporan ralat lagi.";
+  };
+  tulis("…"); // isi serta-merta; ping dikemas kini di bawah bila respons tiba
+  let pingTeks="—";
+  try{
+    const p=await arcPanggilBackend("ping", {});
+    pingTeks=(p&&p.ok)?("OK — "+(p.versi||p.mod||"live")):("GAGAL: "+(p&&p.ralat||"tiada respons"));
+    if(p&&p.pinAmaran) pingTeks+=" — Amaran PIN: "+p.pinAmaran;
+  }catch(e){ pingTeks="GAGAL: "+e.message; }
+  tulis(pingTeks);
+}
+function arcPasangAdmin(){
+  const tarikhMulaAdmin2=document.getElementById("tarikhMulaAdmin2");
+  tarikhMulaAdmin2.value=arcTarikhKeInput(new Date());
+  arcKemasTarikhAkhir(tarikhMulaAdmin2, document.getElementById("tarikhAkhirAdmin2"));
+  tarikhMulaAdmin2.addEventListener("change", ()=>arcKemasTarikhAkhir(tarikhMulaAdmin2, document.getElementById("tarikhAkhirAdmin2")));
+  document.getElementById("btnKembaliPembeli").addEventListener("click", (e)=>{ e.preventDefault(); arcTunjukWajah("pembeli"); });
+  document.getElementById("btnTutupSlip").addEventListener("click", ()=>{ document.getElementById("kotakSlip").classList.add("sembunyi"); document.getElementById("slipPratonton").innerHTML=""; });
+  document.getElementById("btnLoginAdmin2").addEventListener("click", async ()=>{
+    const pin=document.getElementById("pinAdmin2").value.trim();
+    const el=document.getElementById("statusAdmin2");
+    const j=await arcPanggilBackend("listAll", {pin:pin});
+    if(!j.ok){ arcTunjukStatus(el, "ralat", j.ralat||"PIN salah."); return; }
+    arcPinAdmin=pin;
+    try{ sessionStorage.setItem("arc_pin", pin); }catch(e){}
+    document.getElementById("adminLogin2").classList.add("sembunyi");
+    document.getElementById("adminDash").classList.remove("sembunyi");
+    arcLukisJadualAdmin(j.senarai||[]);
+    arcKemasInfoSistem(j);
+  });
+  document.getElementById("btnLogoutAdmin2").addEventListener("click", ()=>{
+    arcPinAdmin="";
+    try{ sessionStorage.removeItem("arc_pin"); }catch(e){}
+    document.getElementById("adminDash").classList.add("sembunyi");
+    document.getElementById("adminLogin2").classList.remove("sembunyi");
+    document.getElementById("pinAdmin2").value="";
+  });
+  document.getElementById("btnTukarPin2").addEventListener("click", async ()=>{
+    const pinBaru=prompt("PIN baharu (6 digit):");
+    if(pinBaru===null) return;
+    const j=await arcPanggilBackend("tukarPin", {pin:arcPinSemasa(), pinBaru:pinBaru.trim()});
+    if(j.ok){ alert("PIN berjaya ditukar. PIN baharu disimpan dalam tab 'admin key' (sel A1) — tiada deploy semula diperlukan."); arcPinAdmin=pinBaru.trim(); try{ sessionStorage.setItem("arc_pin", arcPinAdmin); }catch(e){} }
+    else alert(j.ralat||"Gagal tukar PIN.");
+  });
+  document.getElementById("btnMuatSenarai2").addEventListener("click", arcMuatSenaraiAdmin2);
+  document.getElementById("btnJanaAdmin2").addEventListener("click", async ()=>{
+    const el=document.getElementById("statusJanaAdmin2");
+    if(!arcDipilih){ arcTunjukRalatDenganLaporan(el, "Pilih satu permohonan dahulu.", {namaFail:"tiada", rozBait:null, langkah:"Admin: Jana", fungsi:"arcJanaDariRoz", ralat:new Error("Pilih satu permohonan dahulu.")}); return; }
+    let roz=null, ralatBina="";
+    try{
+      const t=arcInputKeTarikhKetat(tarikhMulaAdmin2.value);
+      if(!t) throw new Error("Tarikh Mula tidak sah.");
+      roz=arcRozDipilih;
+      if(!roz){
+        const ambil=await arcPanggilBackend("getRoz", {pin:arcPinSemasa(), id:arcDipilih.id});
+        if(!ambil.ok) throw new Error(ambil.ralat||"Gagal ambil fail .roz permohonan.");
+        roz=arcB64KeBait(ambil.rozB64);
+      }
+      // Pertahanan mendalam: semak semula 0 guru sebelum bina (permohonan lama).
+      arcSemakAdaGuru(arcDataRozDipilih || arcHuraiRoz(roz));
+      let spl, rox, namaRox, namaRoz, notaSandaran="";
+      try{
+        const hasil=arcJanaDariRoz(roz, t);
+        spl=hasil.spl; rox=hasil.rox; namaRox=hasil.namaRox; namaRoz=hasil.namaRoz;
+        notaSandaran=" (Mod "+hasil.mod+(hasil.mod==="B" ? " — belum disahkan dalam aSc" : "")+")";
+      }catch(eBina){
+        if(eBina && eBina.arcKod==="TIADA_GURU") throw eBina; // SEKATAN 0 GURU MUTLAK — jangan cuba sandaran tampal-tarikh
+        ralatBina=eBina.message; // v1.2.2: simpan untuk Laporan Ralat
+        // SANDARAN: pembina gagal untuk .roz ini — cuba tampal-tarikh pada
+        // templat sekolah lama (jika admin pernah simpan dalam v1.1).
+        const tmplB64=await arcTemplatBaca(arcDipilih.kod);
+        if(!tmplB64) throw new Error("Pembina gagal: "+eBina.message+" — dan tiada templat lama untuk "+arcDipilih.kod+" sebagai sandaran.");
+        const tmpl=arcB64KeBait(tmplB64);
+        const hasil=arcTampalTarikhSpl(tmpl, t);
+        const infoRoz=arcBacaInfoRoz(roz);
+        const hasilRox=arcTampalTahunRox(roz, t.getFullYear());
+        spl=hasil.spl; rox=hasilRox.rox; namaRox=arcNamaFailRox(infoRoz.namaPendek, t.getFullYear()); namaRoz=arcNamaFailRoz(infoRoz.namaPendek, t.getFullYear());
+        notaSandaran=" — AMARAN SANDARAN: pembina gagal ("+eBina.message+"); fail dijana melalui tampal-tarikh pada templat lama sekolah ini.";
+      }
+      const akhir=arcTarikhAkhir(t);
+      const up=await arcPanggilBackend("uploadHasil", {pin:arcPinSemasa(), id:arcDipilih.id, tarikhMula:arcTarikhKeInput(t), tarikhAkhir:arcTarikhKeInput(akhir), splB64:arcBaitKeB64(spl), roxB64:arcBaitKeB64(rox), namaRox:namaRox, namaRoz:namaRoz});
+      if(!up.ok) throw new Error(up.ralat||"Gagal simpan hasil.");
+      arcTunjukStatus(el, "berjaya", "Siap — main.spl + .rox dibina dari .roz ("+arcFormatTarikh({hari:t.getDate(), bulan:t.getMonth()+1, tahun:t.getFullYear()})+", tamat "+arcFormatTarikh({hari:akhir.getDate(), bulan:akhir.getMonth()+1, tahun:akhir.getFullYear()})+"). Pembeli boleh ambil fail sekarang."+notaSandaran);
+      arcMuatSenaraiAdmin2();
+    }catch(e){
+      const mesejRalat=e.message+(ralatBina ? " — pembina asal gagal: "+ralatBina : "");
+      arcTunjukRalatDenganLaporan(el, "<b>DIBATALKAN:</b> "+e.message, {namaFail:arcDipilih?arcDipilih.namaFail:"tiada", rozBait:arcRozDipilih||roz, langkah:"Admin: Jana", fungsi:"arcJanaDariRoz", ralat:new Error(mesejRalat), dataSepara:arcDataRozDipilih});
+    }
+  });
+  // Lencana mod (ping) — seperti Portal lama.
+  arcPanggilBackend("ping", {}).then((j)=>{
+    const lencana=document.getElementById("lencanaMod");
+    if(j && j.ok){ lencana.textContent=(j.mod==="demo")?"Mod Demo — data hanya dalam pelayar ini":"Dalam talian — Komersial v2.0"; lencana.classList.toggle("demo", j.mod==="demo"); }
+  }).catch(()=>{});
+  try{
+    const pinSesi=sessionStorage.getItem("arc_pin");
+    if(pinSesi){ document.getElementById("pinAdmin2").value=pinSesi; }
+  }catch(e){}
+}

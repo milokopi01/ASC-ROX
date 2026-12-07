@@ -1,4 +1,159 @@
 ================================================================
+PENUKAR RELIEF aSc — KOMERSIAL (v2.0)
+Versi 2.0 (7 Disember 2026)
+================================================================
+
+BARU v2.0 — BACA DAHULU: ROMBAKAN KOMERSIAL
+--------------------------------------------
+v2.0 rombak ALIRAN + UI + backend komersial. Logik penjanaan
+TIDAK berubah (Mod A ff42 sama bait, Mod B, sekat 0 guru,
+tolak 1993, label sesi, penanda GURU/KELAS <PENDIK>;,
+Pasang Senyap, Laporan Ralat — semua kekal seperti v1.3).
+
+  DUA WAJAH:
+  * PEMBELI (lalai, sangat minimalis — tiada jargon, tiada
+    nama fail teknikal): 3 langkah besar sahaja — 1) Pilih
+    fail .roz sekolah anda, 2) Kod sekolah, 3) Slip
+    pembayaran (gambar/PDF) + butang "Hantar". Bahagian
+    "Ambil Fail Saya": masukkan kod sekolah → semak status
+    ("Dalam proses — admin sedang semak bayaran anda" /
+    "Siap — [Pasang ke aSc] [Muat Turun ZIP]" / "Tiada
+    rekod untuk kod ini"). "Pasang ke aSc" tulis terus ke
+    folder aSc pembeli (Chrome/Edge; jika tidak disokong
+    → ZIP). Nama fail yang dijana TIDAK dipaparkan kepada
+    pembeli. Pautan kecil "Master Admin" di kaki halaman.
+  * MASTER ADMIN (gaya hacker — latar gelap, teks monospace
+    hijau/cyan, paparan log): log masuk PIN → dashboard
+    pembelian (tarikh, kod, nama pendek, nama fail .roz,
+    status, slip [butang "Lihat Slip" → pratonton imej/PDF],
+    butang Jana, butang Padam). Jana = tetapkan Tarikh
+    Mula (lalai hari ini) + jana (pembina sedia ada) +
+    uploadHasil → status "Siap". Jika jana gagal, Laporan
+    Ralat v1.2.2 penuh + butang Salin dipaparkan.
+    Seksyen "Laporan & Sistem": versi app, cache, URL
+    backend, status ping, kiraan rekod (Baru/Siap), laporan
+    ralat terakhir. Seksyen "Alatan Admin": aliran tempatan
+    v1.3 (Jana Tempatan + Pasang Senyap ke PC ini) dan
+    laluan tampal-tarikh v1.1 — dipindah ke sini, BUKAN
+    lagi tab utama awam.
+  * PORTAL LAMA (guru hantar / admin Jana / muat turun)
+    DIGANTIKAN oleh aliran komersial ini — jangan cari
+    tab Portal lagi; tiada dua portal selari.
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+LANGKAH DEPLOY PENTING — v2.0 (WAJIB, JANGAN LANGKAU)
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+  (1) BACKEND Code.gs v2.0 WAJIB DEPLOY SEMULA:
+      - Buka Google Apps Script pada deployment SEDIA ADA
+        yang URL-nya sudah ada dalam index.html baris 5.
+      - Gantikan keseluruhan kandungan Code.gs lama dengan
+        Code.gs v2.0 ini.
+      - Jalankan fungsi setup() SEKALI (menu Run) — ia
+        cipta tab "admin key" (A1 = "202020") + tab
+        _PERMOHONAN_V1 jika belum wujud.
+      - Deploy > New version pada deployment SEDIA ADA
+        supaya URL Web App kekal sama. JANGAN buat
+        deployment baharu.
+      - ABAIIKAN arahan "jangan deploy semula" dalam
+        bahagian lama di bawah fail ini — itu untuk
+        v1.0–v1.3 sahaja. v2.0 backend BERUBAH (lihat bawah).
+  (2) ISI MAKLUMAT BAYARAN dalam index.html:
+      - Di bahagian atas index.html ada pemalar
+        ARC_BAYARAN = {harga:"", bank:"", noAkaun:"",
+        namaAkaun:""} — MASIH KOSONG (Naim belum beri
+        butiran). Isi keempat-empat nilai itu sebelum
+        hebahkan app, atau hantar butiran kepada AI untuk
+        diisi. Selagi kosong, app papar "Hubungi admin
+        untuk maklumat bayaran."
+  (3) UPLOAD APP: ganti index.html + sw.js + manifest.json
+      + ikon.svg di repo (ganti v1.3). Hard refresh —
+      cache PWA baharu: arc-relief-v2-0.
+
+PIN MASTER ADMIN — DARI GOOGLE SHEET (BUKAN LAGI DALAM KOD)
+-----------------------------------------------------------
+  PIN TIDAK LAGI hardcode dalam Code.gs. Ia dibaca dari
+  Google Sheet yang sama (ID di baris 5 Code.gs), tab
+  bernama tepat "admin key", sel A1 (nilai lalai 202020).
+    * CARA TUKAR PIN: edit nilai A1 tab "admin key"
+      sahaja — TIADA deploy semula diperlukan.
+    * Jika tab "admin key" tiada, Code.gs CIPTA tab itu +
+      isi A1 = "202020" (seed) dan guna nilai itu.
+    * Jika bacaan gagal atas sebab lain, Code.gs jatuh-
+      balik kepada "202020" dan sertakan bendera amaran
+      dalam respons — admin nampak amaran itu dalam
+      seksyen "Laporan & Sistem" (dan dalam ping).
+  Semua semakan PIN kekal server-side (listAll, getRoz,
+  getSlip, uploadHasil, ambilHasil, deleteSubmission,
+  tukarPin). tukarPin kini tukar nilai A1 tab "admin key"
+  (sahkan PIN lama lawan nilai sheet dahulu).
+
+SLIP PEMBAYARAN
+----------------
+  * Slip WAJIB semasa hantar — tanpa slip, permohonan
+    ditolak ("Slip pembayaran diperlukan").
+  * Jenis: imej (JPEG/PNG/GIF/WebP) atau PDF sahaja;
+    maks 5MB. Fail .roz kekal maks 10MB.
+  * Slip disimpan sebagai fail Drive dalam subfolder
+    "Slip-Bayaran" di dalam folder Drive sedia ada
+    (dicipta automatik jika tiada), TANPA perkongsian
+    awam (privat — hanya Code.gs boleh baca).
+  * Sheet _PERMOHONAN_V1 tambah lajur baharu di HUJUNG:
+    SLIP_ID, SLIP_NAMA (lajur lama tidak berubah susunan;
+    baris lama yang pendek dibaca selamat — dipad "").
+  * Aksi backend baharu: getSlip (PIN + id) pulangkan
+    {slipB64, slipNama, slipMime} untuk pratonton admin
+    sahaja. listAll pulangkan slipNama + adaSlip + status.
+    ping pulangkan versi backend "v2.0".
+
+ALIRAN KOMERSIAL (RINGKAS)
+---------------------------
+  PEMBELI:  buka link → pilih .roz → kod sekolah → slip
+            → Hantar → (tunggu admin) → buka semula link
+            → kod sekolah → "Siap" → Pasang ke aSc ATAU
+            Muat Turun ZIP.
+  ADMIN:    kaki halaman → "Master Admin" → PIN → semak
+            slip (Lihat Slip) → Jana (Tarikh Mula lalai
+            hari ini) → status "Siap". Padam buang
+            permohonan (+ fail slip). Tukar PIN tukar A1.
+  Jika jana gagal: Laporan Ralat penuh dipaparkan (seperti
+  v1.2.2) + butang Salin — hantar laporan itu kepada AI.
+
+UJIAN v2.0
+----------
+  _test/ujian-arc7.cjs (baharu) 65/65 lulus DUA kali
+  (PIN dari mock "admin key" — betul/salah/tukar;
+  submit tanpa slip ditolak, mime salah ditolak,
+  >5MB ditolak, PNG + PDF diterima; listAll slipNama +
+  adaSlip; getSlip perlukan PIN; admin Jana → Siap;
+  pembeli ambil dengan kod betul, kod salah → Tiada
+  rekod; wajah pembeli minimalis — tiada "main.spl" /
+  ".rox" / "Mod A" / "ff42"; wajah admin ada jadual +
+  Jana + Laporan & Sistem; Pasang Senyap pembeli tulis
+  ke folder olok-olok; spot-check regresi — SK SELAMA
+  sama bait ff42, Jitra 81/42/34/35, Jun disekat).
+  Regresi salinan -v20 (dihalakan ke kod v2.0), masing-masing
+  lulus DUA kali: ujian-arc3-v20.cjs 129/129 (126 asal + 3
+  ujian baharu v2.0 — hantar pembeli, pintu masuk admin,
+  submit tanpa slip ditolak), ujian-arc4-v20.cjs 82/82,
+  ujian-arc5-v20.cjs 49/49, ujian-arc6-v20.cjs 87/87.
+  Perubahan jangkaan dijelaskan dalam FORMAT.md §17.6.
+
+AMARAN JUJUR v2.0
+-----------------
+  1. ARC_BAYARAN masih kosong — jangan hebahkan app
+     sebelum isi harga/bank/akaun (atau maklumkan
+     pembeli hubungi admin dahulu).
+  2. Slip disimpan privat dalam Drive — jangan kongsi
+     folder "Slip-Bayaran" secara awam; hanya admin
+     (melalui app) boleh lihat pratontonnya.
+  3. Jangan dakwa v2.0 live di GitHub Pages selagi
+     Naim belum upload index.html + sw.js + manifest.json
+     + ikon.svg dan deploy semula Code.gs v2.0.
+  4. Mod Demo (WEB_APP_URL kosong) kekal untuk ujian:
+     data dalam localStorage pelayar sahaja; PIN demo
+     202020 (boleh tukar dalam demo, tidak kesan live).
+
+================================================================
 PENUKAR RELIEF aSc — HANTAR .roz SAHAJA
 Versi 1.3 (7 Disember 2026)
 ================================================================

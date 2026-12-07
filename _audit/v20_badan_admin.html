@@ -1,0 +1,50 @@
+  <!-- ============ WAJAH ADMIN (gaya hacker) ============ -->
+  <div id="wajahAdmin" class="sembunyi">
+    <div class="kad">
+      <h2>&gt;_ MASTER ADMIN</h2>
+      <p class="nota">Kawasan admin — hanya untuk pemilik app.</p>
+      <div id="adminLogin2">
+        <label for="pinAdmin2">PIN Master Admin</label>
+        <input type="password" id="pinAdmin2" inputmode="numeric" placeholder="6 digit" autocomplete="off">
+        <button class="butang" id="btnLoginAdmin2" type="button">Log Masuk</button>
+        <div id="statusAdmin2"></div>
+      </div>
+      <p><a href="#" id="btnKembaliPembeli">&larr; Kembali ke halaman pembeli</a></p>
+    </div>
+    <div id="adminDash" class="sembunyi">
+      <div class="kad">
+        <h2>&gt;_ PEMBELIAN</h2>
+        <p><button class="butang kecil" id="btnMuatSenarai2" type="button">Muat Semula</button>
+        <button class="butang kecil" id="btnTukarPin2" type="button">Tukar PIN</button>
+        <button class="butang kecil" id="btnLogoutAdmin2" type="button">Log Keluar</button></p>
+        <p id="statAdmin" class="nota"></p>
+        <p id="amaranPinAdmin" class="amaran sembunyi"></p>
+        <div style="overflow-x:auto"><table class="jadual-admin"><thead><tr><th>Tarikh</th><th>Kod</th><th>Sekolah</th><th>Fail .roz</th><th>Status</th><th>Slip</th><th>Tindakan</th></tr></thead><tbody id="badanJadual"></tbody></table></div>
+        <div id="kotakSlip" class="sembunyi" style="margin-top:12px">
+          <h3>Slip pembayaran — <span id="slipNamaFail"></span></h3>
+          <div id="slipPratonton"></div>
+          <button class="butang kecil kedua" id="btnTutupSlip" type="button">Tutup Slip</button>
+        </div>
+        <div id="janaBox2" class="sembunyi" style="margin-top:12px">
+          <h3>Jana fail untuk permohonan dipilih</h3>
+          <p id="janaInfo2" class="nota"></p>
+          <p id="janaTemplatInfo2" class="nota"></p>
+          <div class="grid2">
+            <div><label for="tarikhMulaAdmin2">Tarikh Mula Relief</label><input type="date" id="tarikhMulaAdmin2"></div>
+            <div><label for="tarikhAkhirAdmin2">Tarikh Akhir (auto)</label><input type="date" id="tarikhAkhirAdmin2" readonly></div>
+          </div>
+          <button class="butang" id="btnJanaAdmin2" type="button">Jana &amp; Simpan Hasil</button>
+          <div id="statusJanaAdmin2"></div>
+        </div>
+      </div>
+      <div class="kad">
+        <h2>&gt;_ LAPORAN &amp; SISTEM</h2>
+        <div class="log" id="infoSistem">&gt; memuat maklumat sistem…</div>
+        <h3>Laporan ralat terakhir</h3>
+        <div class="log" id="laporanTerakhir">Tiada laporan ralat lagi.</div>
+      </div>
+      <div class="kad">
+        <h2>&gt;_ ALATAN ADMIN — Jana Tempatan (PC ini)</h2>
+        <p class="nota">Alatan tempatan v1.3 — jana terus di PC ini tanpa melalui pembelian. "Jana Tempatan" guna fail .roz dari PC ini; "Tampal Tarikh" tampal tarikh pada main.spl yang sudah berfungsi.</p>
+        <p><button class="butang kecil" id="tabBtnRoz2" type="button">Jana Tempatan</button>
+        <button class="butang kecil kedua" id="tabBtnTerus2" type="button">Tampal Tarikh</button></p>

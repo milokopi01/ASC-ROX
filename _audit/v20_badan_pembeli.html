@@ -1,0 +1,27 @@
+  <!-- ============ WAJAH PEMBELI (lalai, minimalis) ============ -->
+  <div id="wajahPembeli">
+    <div class="kad">
+      <h2>Hantar Fail Sekolah Anda</h2>
+      <p>3 langkah sahaja — admin akan sediakan fail relief anda.</p>
+      <div id="infoBayaran" class="amaran"><b>Maklumat bayaran</b><br>Hubungi admin untuk maklumat bayaran.</div>
+      <label for="failRozBeli">1 — Fail jadual sekolah anda</label>
+      <input type="file" id="failRozBeli" accept=".roz">
+      <p class="nota" id="infoSekolahBeli"></p>
+      <label for="kodBeli">2 — Kod sekolah</label>
+      <input type="text" id="kodBeli" placeholder="cth: KBA1008" autocomplete="off">
+      <label for="failSlipBeli">3 — Slip pembayaran (gambar atau PDF, maks 5 MB)</label>
+      <input type="file" id="failSlipBeli" accept="image/*,.pdf">
+      <button class="butang" id="btnHantarBeli" type="button">Hantar</button>
+      <div id="statusBeli"></div>
+    </div>
+    <div class="kad">
+      <h2>Ambil Fail Saya</h2>
+      <p>Masukkan kod sekolah anda untuk semak status dan ambil fail anda.</p>
+      <label for="kodAmbil">Kod sekolah</label>
+      <input type="text" id="kodAmbil" placeholder="cth: KBA1008" autocomplete="off">
+      <button class="butang kedua" id="btnCariAmbil" type="button">Semak Status</button>
+      <div id="statusAmbil"></div>
+      <ul class="senarai" id="senaraiAmbil"></ul>
+    </div>
+    <a class="pautan-admin" href="#" id="linkAdmin">Master Admin</a>
+  </div>
