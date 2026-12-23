@@ -5,7 +5,7 @@
 <script>const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwxlOftwv0LEpYh3dVtzD8w2bNDSrrrg5e73ytdnO2PBAUPmQ7vWyVk_YFW_jWhF5NM/exec"; /* URL Web App Apps Script (Code.gs). Kosong = Mod Demo (data hanya dalam pelayar ini sahaja). */</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b2545">
-<title>Penukar Relief aSc (v2.1) — Komersial</title>
+<title>Penukar Relief aSc (v2.2.1) — Komersial</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -166,6 +166,33 @@
   #wajahAdmin .amaran{background:#451a03;border-color:#f59e0b;color:#fde68a}
   #wajahAdmin .ralat{background:#450a0a;border-color:#ef4444;color:#fecaca}
   #wajahAdmin .berjaya{background:#052e16;border-color:#22c55e;color:#bbf7d0}
+  /* v2.2 — Admin Kemas: tab + KPI + jadual kemas (tema hacker dikekalkan) */
+  #wajahAdmin .kpi-admin{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+  #wajahAdmin .kpi{background:#020617;border:1px solid #14532d;border-radius:12px;padding:12px;text-align:center;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 0 12px rgba(0,255,65,.08)}
+  #wajahAdmin .kpi b{display:block;font-size:28px;font-family:var(--fon-mono);line-height:1.1}
+  #wajahAdmin .kpi span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#86efac}
+  #wajahAdmin .kpi-baru b{color:#fbbf24;text-shadow:0 0 12px rgba(251,191,36,.5)}
+  #wajahAdmin .kpi-siap b{color:#4ade80;text-shadow:0 0 12px rgba(74,222,128,.5)}
+  #wajahAdmin .kpi-jumlah b{color:#22d3ee;text-shadow:0 0 12px rgba(34,211,238,.5)}
+  #wajahAdmin .tab-admin{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  #wajahAdmin .tab-admin-btn{flex:1 1 auto;min-height:44px;background:#020617;color:#86efac;border:1px solid #14532d;border-radius:10px;
+    padding:10px 14px;cursor:pointer;font-family:var(--fon-mono);font-size:14px;font-weight:700}
+  #wajahAdmin .tab-admin-btn.aktif{background:linear-gradient(180deg,#22c55e,#166534);color:#fff;border-color:#4ade80;
+    box-shadow:0 4px 0 #052e16,0 0 16px rgba(34,197,94,.45)}
+  #wajahAdmin .panel-admin{margin-top:16px}
+  #wajahAdmin .panel-admin h3{margin-top:4px}
+  #wajahAdmin .panel-admin h4{color:#4ade80;font-family:var(--fon-mono);margin:18px 0 8px}
+  #wajahAdmin .panel-butiran{border:1px solid #14532d;border-radius:12px;padding:14px;margin-top:14px;background:#020617;
+    box-shadow:0 0 14px rgba(0,255,65,.1)}
+  #wajahAdmin .jadual-admin th,#wajahAdmin .jadual-admin td{padding:10px 12px}
+  #wajahAdmin .jadual-admin thead th{position:sticky;top:0;z-index:1}
+  #wajahAdmin .jadual-admin tbody tr:nth-child(even){background:#071a0b}
+  #wajahAdmin .jadual-admin tbody tr:hover{background:#0b2e16}
+  #wajahAdmin .jadual-admin td.tindakan{white-space:nowrap}
+  #wajahAdmin .jadual-admin button{min-height:44px;padding:8px 12px}
+  #wajahAdmin .tag-status.Baru{background:#78350f;color:#fde68a;border:1px solid #f59e0b}
+  #wajahAdmin .tag-status.Siap{background:#052e16;color:#bbf7d0;border:1px solid #22c55e}
   .pautan-admin{display:block;text-align:center;margin-top:6px;color:var(--muted);font-size:14px}
 </style>
 </head>
@@ -173,7 +200,7 @@
 <header>
   <div class="bungkus">
     <h1>Penukar Relief aSc</h1>
-    <p><b>Penukar Relief aSc (v2.1)</b> — hantar fail <b>.roz</b> sekolah anda, bayar, dan ambil fail relief anda dengan kod sekolah. Admin semak bayaran dan jana fail anda.</p>
+    <p><b>Penukar Relief aSc (v2.2.1)</b> — hantar fail <b>.roz</b> sekolah anda, bayar, dan ambil fail relief anda dengan kod sekolah. Admin semak bayaran dan jana fail anda.</p>
     <span class="lencana demo" id="lencanaMod">Mod Demo — data hanya dalam pelayar ini</span>
   </div>
 </header>
@@ -220,21 +247,37 @@
       <p><a href="#" id="btnKembaliPembeli">&larr; Kembali ke halaman pembeli</a></p>
     </div>
     <div id="adminDash" class="sembunyi">
-      <div class="kad">
-        <h2>&gt;_ PEMBELIAN</h2>
+      <div class="kad kad-dash">
+        <h2>&gt;_ MASTER ADMIN — Dashboard</h2>
         <p><button class="butang kecil" id="btnMuatSenarai2" type="button">Muat Semula</button>
         <button class="butang kecil" id="btnTukarPin2" type="button">Tukar PIN</button>
         <button class="butang kecil" id="btnLogoutAdmin2" type="button">Log Keluar</button></p>
         <p id="statAdmin" class="nota"></p>
         <p id="amaranPinAdmin" class="amaran sembunyi"></p>
+        <div class="kpi-admin" id="kpiAdmin">
+          <div class="kpi kpi-baru"><b id="kpiBaru">0</b><span>Baru</span></div>
+          <div class="kpi kpi-siap"><b id="kpiSiap">0</b><span>Siap</span></div>
+          <div class="kpi kpi-jumlah"><b id="kpiJumlah">0</b><span>Jumlah</span></div>
+        </div>
+        <nav class="tab-admin" role="tablist" aria-label="Navigasi admin">
+          <button type="button" class="tab-admin-btn aktif" data-tabadmin="pembelian" role="tab" aria-selected="true">1 · PEMBELIAN</button>
+          <button type="button" class="tab-admin-btn" data-tabadmin="jana" role="tab" aria-selected="false">2 · JANA</button>
+          <button type="button" class="tab-admin-btn" data-tabadmin="laporan" role="tab" aria-selected="false">3 · LAPORAN &amp; SISTEM</button>
+          <button type="button" class="tab-admin-btn" data-tabadmin="alatan" role="tab" aria-selected="false">4 · ALATAN</button>
+        </nav>
+        <section id="panelAdminPembelian" class="panel-admin" role="tabpanel" aria-label="Pembelian">
+          <h3>1 · PEMBELIAN</h3>
         <div style="overflow-x:auto"><table class="jadual-admin"><thead><tr><th>Tarikh</th><th>Kod</th><th>Sekolah</th><th>Fail .roz</th><th>Status</th><th>Slip</th><th>Tindakan</th></tr></thead><tbody id="badanJadual"></tbody></table></div>
-        <div id="kotakSlip" class="sembunyi" style="margin-top:12px">
+        <div id="kotakSlip" class="sembunyi panel-butiran">
           <h3>Slip pembayaran — <span id="slipNamaFail"></span></h3>
           <div id="slipPratonton"></div>
           <button class="butang kecil kedua" id="btnTutupSlip" type="button">Tutup Slip</button>
         </div>
-        <div id="janaBox2" class="sembunyi" style="margin-top:12px">
-          <h3>Jana fail untuk permohonan dipilih</h3>
+        </section>
+        <section id="panelAdminJana" class="panel-admin sembunyi" role="tabpanel" aria-label="Jana">
+          <h3>2 · JANA FAIL UNTUK PERMOHONAN DIPILIH</h3>
+          <p class="nota" id="notaJanaKosong">Pilih satu permohonan dalam tab Pembelian dahulu (butang “Jana” pada barisnya) — kotak Jana akan muncul di sini.</p>
+          <div id="janaBox2" class="sembunyi panel-butiran">
           <p id="janaInfo2" class="nota"></p>
           <p id="janaTemplatInfo2" class="nota"></p>
           <div class="grid2">
@@ -244,18 +287,18 @@
           <button class="butang" id="btnJanaAdmin2" type="button">Jana &amp; Simpan Hasil</button>
           <div id="statusJanaAdmin2"></div>
         </div>
-      </div>
-      <div class="kad">
-        <h2>&gt;_ LAPORAN &amp; SISTEM</h2>
-        <div class="log" id="infoSistem">&gt; memuat maklumat sistem…</div>
-        <h3>Laporan ralat terakhir</h3>
-        <div class="log" id="laporanTerakhir">Tiada laporan ralat lagi.</div>
-      </div>
-      <div class="kad">
-        <h2>&gt;_ ALATAN ADMIN — Jana Tempatan (PC ini)</h2>
-        <p class="nota">Alatan tempatan v1.3 — jana terus di PC ini tanpa melalui pembelian. "Jana Tempatan" guna fail .roz dari PC ini; "Tampal Tarikh" tampal tarikh pada main.spl yang sudah berfungsi.</p>
-        <p><button class="butang kecil" id="tabBtnRoz2" type="button">Jana Tempatan</button>
-        <button class="butang kecil kedua" id="tabBtnTerus2" type="button">Tampal Tarikh</button></p>
+        </section>
+        <section id="panelAdminLaporan" class="panel-admin sembunyi" role="tabpanel" aria-label="Laporan dan Sistem">
+          <h3>3 · LAPORAN &amp; SISTEM</h3>
+          <div class="log" id="infoSistem">&gt; memuat maklumat sistem…</div>
+          <h4>Laporan ralat terakhir</h4>
+          <div class="log" id="laporanTerakhir">Tiada laporan ralat lagi.</div>
+        </section>
+        <section id="panelAdminAlatan" class="panel-admin sembunyi" role="tabpanel" aria-label="Alatan">
+          <h3>4 · ALATAN ADMIN — Jana Tempatan (PC ini)</h3>
+          <p class="nota">Alatan tempatan v1.3 — jana terus di PC ini tanpa melalui pembelian. "Jana Tempatan" guna fail .roz dari PC ini; "Tampal Tarikh" tampal tarikh pada main.spl yang sudah berfungsi.</p>
+          <p><button class="butang kecil" id="tabBtnRoz2" type="button">Jana Tempatan</button>
+          <button class="butang kecil kedua" id="tabBtnTerus2" type="button">Tampal Tarikh</button></p>
 <section id="tabRoz">
     <div class="kad">
       <h2>Hantar .roz Sahaja — luar talian</h2>
@@ -351,13 +394,14 @@
     </div>
   </section>
 
-        </div>
+        </section>
+      </div>
     </div>
   </div>
 </main>
 
 <footer>
-  Penukar Relief aSc v2.1 — Komersial &nbsp;•&nbsp; Fail asal hanya dibaca, tidak pernah ditulis ganti &nbsp;•&nbsp; Lihat BACA-SAYA.txt dan FORMAT.md.
+  Penukar Relief aSc v2.2.1 — Komersial &nbsp;•&nbsp; Fail asal hanya dibaca, tidak pernah ditulis ganti &nbsp;•&nbsp; Lihat BACA-SAYA.txt dan FORMAT.md.
 </footer>
 
 <script>
@@ -415,8 +459,8 @@ const ARC_CAPMASA_SELLER = 1796574773; // cap masa Unix penjanaan seller (7 Dis 
    senarai nama dipelajari dari ff42; SOALAN TERBUKA, lihat FORMAT.md §13). */
 const ARC_TIADA_ENAM = ["ZULKIFLI BIN WAN SEMAN", "ZAMRI BIN ABDOL RAHMAN", "NORLIZA BT DOLLAH"];
 const ARC_INT32_2_MOD_A = 34; // int32[2] kepala main.spl untuk Mod A — nilai seller asal ff42 (d0ec: 6; templat kosong: 289; maksud belum diketahui — FORMAT.md §13)
-const ARC_VERSI = "2.1"; // versi app — dipaparkan + ditulis dalam Laporan Ralat
-const ARC_CACHE = "arc-relief-v2-1"; // nama cache PWA (mesti sepadan dengan sw.js)
+const ARC_VERSI = "2.2.1"; // versi app — dipaparkan + ditulis dalam Laporan Ralat
+const ARC_CACHE = "arc-relief-v2-2-1"; // nama cache PWA (mesti sepadan dengan sw.js)
 /* v2.0 (komersial) — MAKLUMAT BAYARAN. Naim: isi pemalar ini dengan
    butiran bayaran sebenar (harga, bank, nombor akaun, nama akaun).
    Selagi kosong, wajah pembeli papar "Hubungi admin untuk maklumat
@@ -556,9 +600,56 @@ function arcNamaPendekDariPenanda(rozBait){
         if(c===0x20 || c<0x21 || c>0x7E){ sah=false; break; }
         t+=String.fromCharCode(c); k++;
       }
-      if(sah && k<rozBait.length && rozBait[k]===0x3B && t.length>=2 && t.length<=30) return t;
+      // v2.2.1: tolak hasil semua digit (cth "2026" dari "KELAS 2026;")
+      if(sah && k<rozBait.length && rozBait[k]===0x3B && t.length>=2 && t.length<=30 && !/^\d+$/.test(t)) return t;
     }
   }
+  return "";
+}
+
+/* v2.2.1: penanda rekod aSc ialah "<jenis>|<nama kumpulan>;" — jenis
+   0=kelas, 1=guru, 3=bilik; nama kumpulan ialah teks bebas yang sekolah
+   taip (cth "v4 jadual individu 2026", "SK SELAMA - GURU", "GURU SMKJ").
+   Parser lama berfungsi secara kebetulan substring ("GURU;" dalam
+   "1|SK SELAMA - GURU;") dan gagal bila kumpulan tidak mengandungi
+   perkataan GURU/KELAS (SK SERI UTAMA 2027: guru 0, bilik 0, nama pendek
+   tersilap "2026"). Fungsi ini cari semua penanda "<jenis>|<frasa>;"
+   (frasa 2-60 aksara boleh cetak 0x20-0x7E, tanpa ';') dan pulangkan
+   offset SELEPAS ';' (mula rekod). Selepas padanan sah, imbasan
+   diteruskan selepas ';' supaya penanda dalam frasa tidak dikira dua kali. */
+function arcCariPenandaJenis(rozBait, jenis){
+  const hasil=[];
+  const kodJenis=jenis.charCodeAt(0);
+  let i=0;
+  while(i<rozBait.length-2){
+    if(rozBait[i]===kodJenis && rozBait[i+1]===0x7C){ // "<jenis>|"
+      let k=i+2, sah=true;
+      while(k<rozBait.length && rozBait[k]!==0x3B){
+        const c=rozBait[k];
+        if(c<0x20 || c>0x7E || (k-(i+2))>=60){ sah=false; break; }
+        k++;
+      }
+      const panjangFrasa=k-(i+2);
+      if(sah && k<rozBait.length && rozBait[k]===0x3B && panjangFrasa>=2 && panjangFrasa<=60){
+        hasil.push(k+1);
+        i=k+1;
+        continue;
+      }
+    }
+    i++;
+  }
+  return hasil;
+}
+
+/* v2.2.1: nama pendek terbit dari nama penuh sekolah bila ekstrak dari
+   penanda gagal/kosong — "SEKOLAH KEBANGSAAN X" -> "SK X",
+   "SEKOLAH MENENGAH KEBANGSAAN X" -> "SMK X". */
+function arcNamaPendekDariSekolah(sekolah){
+  const s=String(sekolah||"").trim();
+  let m=/^SEKOLAH MENENGAH KEBANGSAAN\s+(.+)$/i.exec(s);
+  if(m) return "SMK "+m[1].trim();
+  m=/^SEKOLAH KEBANGSAAN\s+(.+)$/i.exec(s);
+  if(m) return "SK "+m[1].trim();
   return "";
 }
 
@@ -590,12 +681,16 @@ function arcHuraiRoz(rozBait){
     while(k>=0 && rozBait[k]!==0x7C && (j-k)<=60) k--;
     if(k>=0 && rozBait[k]===0x7C){
       const teks=arcBaitKeTeks(rozBait, k+1, j-(k+1));
-      if(teks.length>=2 && teks.length<=60){ namaPendek=teks; break; }
+      // v2.2.1: tolak hasil semua digit (cth "2026")
+      if(teks.length>=2 && teks.length<=60 && !/^\d+$/.test(teks.trim())){ namaPendek=teks; break; }
     }
   }
   // v1.2.1: sandaran — fail yang penandanya "GURU <PENDIK>;" / "KELAS <PENDIK>;"
   // (cth SMK Jitra "GURU SMKJ;") tiada corak " - KELAS;". Ambil TEKS pertama.
   if(!namaPendek) namaPendek=arcNamaPendekDariPenanda(rozBait);
+  // v2.2.1: sandaran terakhir — terbit dari nama penuh sekolah
+  // ("SEKOLAH KEBANGSAAN SERI UTAMA" -> "SK SERI UTAMA").
+  if(!namaPendek) namaPendek=arcNamaPendekDariSekolah(sekolah);
   const subjek=[];
   for(const j of cari("#3375")){
     // v1.2.1: imbasan tanpa-0x02 DAHULU — 2 subjek Jitra (BACAAN YASSIN,
@@ -605,33 +700,40 @@ function arcHuraiRoz(rozBait){
     if(r) subjek.push(r);
   }
   const guru=[];
-  for(const j of cari("GURU;")){
-    // v1.2.1: imbasan tanpa-0x02 DAHULU (sama hasil untuk SK SELAMA 18/18) —
-    // rekod varian tanpa 0x02 boleh disalah-baca oleh arcCariPasangan
-    // (pasangan rekod jiran dalam 400 bait). Pas 1 hanya sandaran.
-    const r=arcCariPasanganTanpa02(rozBait, j+5) || arcCariPasangan(rozBait, j+5);
-    if(r) guru.push(r);
-  }
-  // v1.2.1: penanda "GURU <PENDIK>;" (cth SMK Jitra "GURU SMKJ;" x81) —
-  // struktur rekod SELEPAS penanda SAMA dengan "GURU;" (01 00 00 00 01 00
-  // 00 00 + ID 8 bait + pasangan), TETAPI kebanyakan rekod Jitra TIADA
-  // awalan 0x02 sebelum nama (hanya ~14/81 ada) — jadi imbasan tanpa-0x02
-  // digunakan DAHULU (81/81 betul, 81 nama unik); pas 1 hanya sandaran.
-  // Awalan 01 00 00 00 01 disemak supaya hanya penanda rekod sebenar
-  // diambil. Tiada kiraan dua kali: "GURU;" dan "GURU " adalah jujukan
-  // bait yang berbeza.
-  for(const j of cari("GURU ")){
-    let k=j+5, t="";
-    while(k<rozBait.length && rozBait[k]!==0x3B && t.length<30){
-      const c=rozBait[k];
-      if(c===0x20 || c<0x21 || c>0x7E){ t=""; break; }
-      t+=String.fromCharCode(c); k++;
-    }
-    if(!t || t.length<2 || k>=rozBait.length || rozBait[k]!==0x3B) continue;
-    const mula=k+1;
+  // v2.2.1: laluan UTAMA — penanda rekod "<jenis>|<kumpulan>;" jenis 1
+  // (cth "1|v4 jadual individu 2026;" SK SERI UTAMA, "1|SK SELAMA - GURU;",
+  // "1|GURU SMKJ;", "1|GURU;"). Header 01 00 00 00 01 selepas ';' disemak
+  // supaya hanya penanda rekod sebenar diambil. Imbasan tanpa-0x02 DAHULU
+  // (pasangan-dahulu tersalah ambil pasangan rekod jiran: SERI UTAMA 29
+  // nama unik dari 36, SMKJ 80 dari 81; tanpa-0x02 dahulu beri 36/36,
+  // 18/18, 81/81, 19/19 nama sebenar unik — blok "EduPage ID" dalam rekod
+  // SERI UTAMA gagal semakan pasangan kerana bait selepasnya 0x00).
+  for(const mula of arcCariPenandaJenis(rozBait, "1")){
     if(!(rozBait[mula]===0x01 && rozBait[mula+1]===0x00 && rozBait[mula+2]===0x00 && rozBait[mula+3]===0x00 && rozBait[mula+4]===0x01)) continue;
     const r=arcCariPasanganTanpa02(rozBait, mula) || arcCariPasangan(rozBait, mula);
     if(r) guru.push(r);
+  }
+  // v2.2.1: SANDARAN sahaja jika laluan "1|" jumpa 0 — laluan lama
+  // "GURU;"/"GURU <TEKS>;" (elak kira dua kali). Fail Jun (tiada penanda
+  // guru langsung) kekal 0 guru dan terus disekat.
+  if(guru.length===0){
+    for(const j of cari("GURU;")){
+      const r=arcCariPasanganTanpa02(rozBait, j+5) || arcCariPasangan(rozBait, j+5);
+      if(r) guru.push(r);
+    }
+    for(const j of cari("GURU ")){
+      let k=j+5, t="";
+      while(k<rozBait.length && rozBait[k]!==0x3B && t.length<30){
+        const c=rozBait[k];
+        if(c===0x20 || c<0x21 || c>0x7E){ t=""; break; }
+        t+=String.fromCharCode(c); k++;
+      }
+      if(!t || t.length<2 || k>=rozBait.length || rozBait[k]!==0x3B) continue;
+      const mula=k+1;
+      if(!(rozBait[mula]===0x01 && rozBait[mula+1]===0x00 && rozBait[mula+2]===0x00 && rozBait[mula+3]===0x00 && rozBait[mula+4]===0x01)) continue;
+      const r=arcCariPasanganTanpa02(rozBait, mula) || arcCariPasangan(rozBait, mula);
+      if(r) guru.push(r);
+    }
   }
   const kelas=[];
   for(const j of cari("#3956")){
@@ -649,25 +751,33 @@ function arcHuraiRoz(rozBait){
     kelas.push({nama:s1, pendek:s2});
   }
   const bilik=[];
-  for(const j of cari("3|")){
-    // v1.2.1: teks dibaca dari j+2 (bukan j+3) — "3|" hanya 2 bait, jadi
-    // j+3 memotong huruf pertama ("KELAS" jadi "ELAS") dan penanda
-    // "KELAS SMKJ;" tidak pernah sepadan (bilik Jitra = 0 sebelum ini).
-    const teks=arcBaitKeTeks(rozBait, j+2, 40);
-    let hujung=-1;
-    if(teks.indexOf("KELAS;")===0) hujung=j+2+6;
-    else { const m=/^KELAS [^;]{2,30};/.exec(teks); if(m) hujung=j+2+m[0].length; } // v1.2.1: "3|KELAS SMKJ;"
-    if(hujung<0){
-      // Laluan lama (SK SELAMA "3|SK SELAMA - KELAS;", Jun "3|KELAS KELAS;"):
-      if(teks.indexOf("KELAS;")<0) continue;
-      const k=cari("KELAS;").find(x=>x>j && x<j+60);
-      if(k===undefined) continue;
-      hujung=k+6;
-    }
-    // v1.2.1: imbasan tanpa-0x02 DAHULU — 3 bilik Jitra (MF1/MF5/MF6)
-    // disalah-baca oleh pas 1 (MF2/MF7). Sama hasil untuk SK SELAMA 11/11.
-    const r=arcCariPasanganTanpa02(rozBait, hujung) || arcCariPasangan(rozBait, hujung);
+  // v2.2.1: laluan UTAMA — penanda rekod "3|<kumpulan>;" (cth
+  // "3|SK SELAMA - KELAS;", "3|KELAS SMKJ;", "3|KELAS KELAS;"). Header
+  // 01 00 00 00 03 selepas ';' disemak (68/68 rekod bilik dalam 4 fail
+  // ujian ada header ini). Kiraan sama seperti parser lama: SK SELAMA 11,
+  // SMKJ 35, PK HEM 11, Jun 11.
+  for(const mula of arcCariPenandaJenis(rozBait, "3")){
+    if(!(rozBait[mula]===0x01 && rozBait[mula+1]===0x00 && rozBait[mula+2]===0x00 && rozBait[mula+3]===0x00 && rozBait[mula+4]===0x03)) continue;
+    const r=arcCariPasanganTanpa02(rozBait, mula) || arcCariPasangan(rozBait, mula);
     if(r) bilik.push(r);
+  }
+  // v2.2.1: SANDARAN jika tiada penanda "3|" langsung (cth SK SERI UTAMA —
+  // rekod bilik wujud tanpa teks kumpulan): imbas header rekod bilik
+  // 01 00 00 00 03 00 00 00 + pasangan nama dalam 80 bait, dedupe ikut
+  // (nama, pendek). Pasangan sampah dari rekod fon (nama '"' pendek
+  // "Arial") ditapis: nama mesti >=2 aksara dan ada huruf.
+  if(bilik.length===0){
+    const headerBilik=new Uint8Array([0x01,0x00,0x00,0x00,0x03,0x00,0x00,0x00]);
+    const dilihat=new Set();
+    for(const j of arcCariSemua(rozBait, headerBilik)){
+      const r=arcCariPasanganTanpa02(rozBait, j+8, 80) || arcCariPasangan(rozBait, j+8, 80);
+      if(!r) continue;
+      if(r.nama.length<2 || !/[A-Za-z]/.test(r.nama)) continue;
+      const kunci=r.nama+"\u0000"+r.pendek;
+      if(dilihat.has(kunci)) continue;
+      dilihat.add(kunci);
+      bilik.push(r);
+    }
   }
   if(guru.length===0 && subjek.length===0 && kelas.length===0){
     throw new Error("Fail .roz ini tidak mengandungi sebarang guru, subjek atau kelas yang dapat dihurai. Fail mungkin rosak atau bukan format aSc.");
@@ -1026,10 +1136,12 @@ function arcBacaInfoRoz(rozBait){
     while(k>=0 && rozBait[k]!==0x7C && (j-k)<=60) k--;
     if(k>=0 && rozBait[k]===0x7C){
       const teks=arcBaitKeTeks(rozBait, k+1, j-(k+1));
-      if(teks.length>=2 && teks.length<=60){ namaPendek=teks; break; }
+      // v2.2.1: tolak hasil semua digit (cth "2026")
+      if(teks.length>=2 && teks.length<=60 && !/^\d+$/.test(teks.trim())){ namaPendek=teks; break; }
     }
   }
   if(!namaPendek) namaPendek=arcNamaPendekDariPenanda(rozBait); // v1.2.1: sandaran penanda "GURU <TEKS>;" / "KELAS <TEKS>;"
+  if(!namaPendek) namaPendek=arcNamaPendekDariSekolah(sekolah); // v2.2.1: terbit dari nama penuh sekolah
   if(!namaPendek) throw new Error("Nama pendek sekolah tidak dapat dibaca dari fail .roz (corak “|NAMA - KELAS;” tidak dijumpai).");
   return {sekolah:sekolah, tahun:tahun, tahunLabel:tahunLabel, namaPendek:namaPendek};
 }
@@ -1149,7 +1261,7 @@ function arcDemoBackend(tindakan, data){
     setTimeout(()=>{
       const senarai=arcDemoBaca();
       const pinBetul = data.pin===arcDemoPinSemasa;
-      if(tindakan==="ping"){ selesai({ok:true, mod:"demo", versi:"v2.1"}); return; }
+      if(tindakan==="ping"){ selesai({ok:true, mod:"demo", versi:"v2.2.1"}); return; }
       if(tindakan==="submit"){
         if(!data.kod || !data.namaPendek || !data.rozB64){ selesai({ok:false, ralat:"Kod sekolah, nama pendek dan fail .roz diperlukan."}); return; }
         if(!data.slipB64 || !data.slipNama){ selesai({ok:false, ralat:"Slip pembayaran diperlukan — muat naik slip (gambar atau PDF)."}); return; }
@@ -2216,18 +2328,24 @@ function arcLukisJadualAdmin(senarai){
   if(!senarai || senarai.length===0){
     tb.innerHTML="<tr><td colspan=\"7\">Tiada pembelian.</td></tr>";
     if(stat) stat.textContent="0 rekod.";
+    arcKemasKpiAdmin(0, 0, 0);
     return;
   }
   const baru=senarai.filter(r=>r.status==="Baru").length;
   const siap=senarai.filter(r=>r.status==="Siap").length;
   if(stat) stat.textContent=senarai.length+" rekod — "+baru+" Baru, "+siap+" Siap.";
+  arcKemasKpiAdmin(baru, siap, senarai.length);
   for(const r of senarai){
     const tr=document.createElement("tr");
-    const slipHtml=(r.adaSlip||r.slipNama) ? "<button type=\"button\" data-slip=\""+r.id+"\">Lihat Slip</button> "+arcLoloskHtml(r.slipNama||"") : "—";
-    tr.innerHTML="<td>"+arcLoloskHtml(r.tarikh||"")+"</td><td>"+arcLoloskHtml(r.kod)+"</td><td>"+arcLoloskHtml(r.namaPendek)+"</td><td>"+arcLoloskHtml(r.namaFail||"")+"</td><td><span class=\"tag-status "+r.status+"\">"+r.status+"</span></td><td>"+slipHtml+"</td><td></td>";
+    const slipHtml=(r.adaSlip||r.slipNama) ? arcLoloskHtml(r.slipNama||"") : "—";
+    tr.innerHTML="<td>"+arcLoloskHtml(r.tarikh||"")+"</td><td>"+arcLoloskHtml(r.kod)+"</td><td>"+arcLoloskHtml(r.namaPendek)+"</td><td>"+arcLoloskHtml(r.namaFail||"")+"</td><td><span class=\"tag-status "+r.status+"\">"+r.status+"</span></td><td>"+slipHtml+"</td><td class=\"tindakan\"></td>";
     const tdTindakan=tr.children[6];
-    const bSlip=tr.querySelector("[data-slip]");
-    if(bSlip) bSlip.addEventListener("click", ()=>arcLihatSlip(r));
+    if(r.adaSlip||r.slipNama){
+      const bSlip=document.createElement("button");
+      bSlip.type="button"; bSlip.textContent="Lihat Slip"; bSlip.setAttribute("data-slip", r.id);
+      bSlip.addEventListener("click", ()=>arcLihatSlip(r));
+      tdTindakan.appendChild(bSlip);
+    }
     const bJana=document.createElement("button");
     bJana.type="button"; bJana.textContent="Jana";
     bJana.addEventListener("click", ()=>arcBukaJanaAdmin2(r));
@@ -2261,6 +2379,8 @@ async function arcLihatSlip(r){
 async function arcBukaJanaAdmin2(r){
   arcDipilih=r;
   document.getElementById("janaBox2").classList.remove("sembunyi");
+  const notaJana=document.getElementById("notaJanaKosong"); if(notaJana) notaJana.classList.add("sembunyi");
+  arcTukarTabAdmin("jana");
   document.getElementById("janaInfo2").textContent=r.kod+" — "+r.namaPendek+" • "+r.namaFail+" • ID "+r.id;
   const infoEl=document.getElementById("janaTemplatInfo2");
   arcRozDipilih=null; arcDataRozDipilih=null;
@@ -2324,7 +2444,25 @@ async function arcKemasInfoSistem(j){
   }catch(e){ pingTeks="GAGAL: "+e.message; }
   tulis(pingTeks);
 }
+/* v2.2 — Admin Kemas: kiraan KPI + tab navigasi (satu panel kelihatan pada satu masa). */
+function arcKemasKpiAdmin(baru, siap, jumlah){
+  const b=document.getElementById("kpiBaru"), s2=document.getElementById("kpiSiap"), j=document.getElementById("kpiJumlah");
+  if(b) b.textContent=baru; if(s2) s2.textContent=siap; if(j) j.textContent=jumlah;
+}
+function arcTukarTabAdmin(nama){
+  const panel={pembelian:"panelAdminPembelian", jana:"panelAdminJana", laporan:"panelAdminLaporan", alatan:"panelAdminAlatan"};
+  for(const k of Object.keys(panel)){
+    const p=document.getElementById(panel[k]); if(p) p.classList.toggle("sembunyi", k!==nama);
+  }
+  const btns=document.querySelectorAll(".tab-admin-btn");
+  btns.forEach((b)=>{
+    const aktif=b.getAttribute("data-tabadmin")===nama;
+    b.classList.toggle("aktif", aktif);
+    b.setAttribute("aria-selected", aktif?"true":"false");
+  });
+}
 function arcPasangAdmin(){
+  document.querySelectorAll(".tab-admin-btn").forEach((b)=>{ b.addEventListener("click", ()=>arcTukarTabAdmin(b.getAttribute("data-tabadmin"))); });
   const tarikhMulaAdmin2=document.getElementById("tarikhMulaAdmin2");
   tarikhMulaAdmin2.value=arcTarikhKeInput(new Date());
   arcKemasTarikhAkhir(tarikhMulaAdmin2, document.getElementById("tarikhAkhirAdmin2"));
@@ -2342,6 +2480,7 @@ function arcPasangAdmin(){
     document.getElementById("adminDash").classList.remove("sembunyi");
     arcLukisJadualAdmin(j.senarai||[]);
     arcKemasInfoSistem(j);
+    arcTukarTabAdmin("pembelian");
   });
   document.getElementById("btnLogoutAdmin2").addEventListener("click", ()=>{
     arcPinAdmin="";
@@ -2349,6 +2488,9 @@ function arcPasangAdmin(){
     document.getElementById("adminDash").classList.add("sembunyi");
     document.getElementById("adminLogin2").classList.remove("sembunyi");
     document.getElementById("pinAdmin2").value="";
+    document.getElementById("janaBox2").classList.add("sembunyi");
+    const notaJana=document.getElementById("notaJanaKosong"); if(notaJana) notaJana.classList.remove("sembunyi");
+    arcTukarTabAdmin("pembelian");
   });
   document.getElementById("btnTukarPin2").addEventListener("click", async ()=>{
     const pinBaru=prompt("PIN baharu (6 digit):");
@@ -2405,7 +2547,7 @@ function arcPasangAdmin(){
   // Lencana mod (ping) — seperti Portal lama.
   arcPanggilBackend("ping", {}).then((j)=>{
     const lencana=document.getElementById("lencanaMod");
-    if(j && j.ok){ lencana.textContent=(j.mod==="demo")?"Mod Demo — data hanya dalam pelayar ini":"Dalam talian — Komersial v2.1"; lencana.classList.toggle("demo", j.mod==="demo"); }
+    if(j && j.ok){ lencana.textContent=(j.mod==="demo")?"Mod Demo — data hanya dalam pelayar ini":"Dalam talian — Komersial v2.2.1"; lencana.classList.toggle("demo", j.mod==="demo"); }
   }).catch(()=>{});
   try{
     const pinSesi=sessionStorage.getItem("arc_pin");
@@ -2443,6 +2585,7 @@ window.ARC1={
   versiApp:ARC_VERSI, cacheApp:ARC_CACHE,
   b64KeBait:arcB64KeBait, baitKeB64:arcBaitKeB64,
   panggilBackend:arcPanggilBackend, demoBackend:arcDemoBackend,
+  tukarTabAdmin:arcTukarTabAdmin, kemasKpiAdmin:arcKemasKpiAdmin,
   templatSimpan:arcTemplatSimpan, templatBaca:arcTemplatBaca,
   namaFailRox:arcNamaFailRox, namaFailRoz:arcNamaFailRoz,
   templatSkSelamaB64:ARC_TEMPLAT_SK_SELAMA_B64, templatSkSelamaSha:ARC_TEMPLAT_SK_SELAMA_SHA,
