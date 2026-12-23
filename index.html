@@ -5,7 +5,7 @@
 <script>const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwxlOftwv0LEpYh3dVtzD8w2bNDSrrrg5e73ytdnO2PBAUPmQ7vWyVk_YFW_jWhF5NM/exec"; /* URL Web App Apps Script (Code.gs). Kosong = Mod Demo (data hanya dalam pelayar ini sahaja). */</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b2545">
-<title>Penukar Relief aSc (v2.2.1) — Komersial</title>
+<title>Penukar Relief aSc (v2.2.2) — Komersial</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="ikon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,7 +200,7 @@
 <header>
   <div class="bungkus">
     <h1>Penukar Relief aSc</h1>
-    <p><b>Penukar Relief aSc (v2.2.1)</b> — hantar fail <b>.roz</b> sekolah anda, bayar, dan ambil fail relief anda dengan kod sekolah. Admin semak bayaran dan jana fail anda.</p>
+    <p><b>Penukar Relief aSc (v2.2.2)</b> — hantar fail <b>.roz</b> sekolah anda, bayar, dan ambil fail relief anda dengan kod sekolah. Admin semak bayaran dan jana fail anda.</p>
     <span class="lencana demo" id="lencanaMod">Mod Demo — data hanya dalam pelayar ini</span>
   </div>
 </header>
@@ -401,7 +401,7 @@
 </main>
 
 <footer>
-  Penukar Relief aSc v2.2.1 — Komersial &nbsp;•&nbsp; Fail asal hanya dibaca, tidak pernah ditulis ganti &nbsp;•&nbsp; Lihat BACA-SAYA.txt dan FORMAT.md.
+  Penukar Relief aSc v2.2.2 — Komersial &nbsp;•&nbsp; Fail asal hanya dibaca, tidak pernah ditulis ganti &nbsp;•&nbsp; Lihat BACA-SAYA.txt dan FORMAT.md.
 </footer>
 
 <script>
@@ -459,8 +459,8 @@ const ARC_CAPMASA_SELLER = 1796574773; // cap masa Unix penjanaan seller (7 Dis 
    senarai nama dipelajari dari ff42; SOALAN TERBUKA, lihat FORMAT.md §13). */
 const ARC_TIADA_ENAM = ["ZULKIFLI BIN WAN SEMAN", "ZAMRI BIN ABDOL RAHMAN", "NORLIZA BT DOLLAH"];
 const ARC_INT32_2_MOD_A = 34; // int32[2] kepala main.spl untuk Mod A — nilai seller asal ff42 (d0ec: 6; templat kosong: 289; maksud belum diketahui — FORMAT.md §13)
-const ARC_VERSI = "2.2.1"; // versi app — dipaparkan + ditulis dalam Laporan Ralat
-const ARC_CACHE = "arc-relief-v2-2-1"; // nama cache PWA (mesti sepadan dengan sw.js)
+const ARC_VERSI = "2.2.2"; // versi app — dipaparkan + ditulis dalam Laporan Ralat
+const ARC_CACHE = "arc-relief-v2-2-2"; // nama cache PWA (mesti sepadan dengan sw.js)
 /* v2.0 (komersial) — MAKLUMAT BAYARAN. Naim: isi pemalar ini dengan
    butiran bayaran sebenar (harga, bank, nombor akaun, nama akaun).
    Selagi kosong, wajah pembeli papar "Hubungi admin untuk maklumat
@@ -1261,7 +1261,7 @@ function arcDemoBackend(tindakan, data){
     setTimeout(()=>{
       const senarai=arcDemoBaca();
       const pinBetul = data.pin===arcDemoPinSemasa;
-      if(tindakan==="ping"){ selesai({ok:true, mod:"demo", versi:"v2.2.1"}); return; }
+      if(tindakan==="ping"){ selesai({ok:true, mod:"demo", versi:"v2.2.2"}); return; }
       if(tindakan==="submit"){
         if(!data.kod || !data.namaPendek || !data.rozB64){ selesai({ok:false, ralat:"Kod sekolah, nama pendek dan fail .roz diperlukan."}); return; }
         if(!data.slipB64 || !data.slipNama){ selesai({ok:false, ralat:"Slip pembayaran diperlukan — muat naik slip (gambar atau PDF)."}); return; }
@@ -1749,14 +1749,30 @@ function arcBuktiJanaHtml(hasil){
     +(hasil.mod==="B" ? "<div class=\"amaran\"><b>Mod B — belum disahkan dalam aSc.</b> main.spl ini dibina oleh laluan kod yang sama seperti fail rujukan yang disahkan dan disahkan dari segi struktur (kepala, tarikh, kiraan, ekor), tetapi fail .roz sekolah lain belum pernah diuji dalam aSc. Uji dalam aSc Substitution dahulu sebelum guna untuk relief sebenar.</div>" : "");
 }
 /* Nama .rox tersimpan — dibaca dari dalam main.spl (rekod TEST), supaya nama
-   dalam ZIP sepadan dengan nama yang ditulis dalam main.spl itu sendiri. */
+   dalam ZIP sepadan dengan nama yang ditulis dalam main.spl itu sendiri.
+   v2.2.2: nama tersimpan didahului bait panjang nama. Jika panjang nama
+   32-126, bait itu aksara boleh cetak (cth SK SERI UTAMA: nama 33 aksara,
+   bait 0x21="!") dan imbasan ke belakang terlebih masuk — teks jadi
+   "!1798025311_SK SERI UTAMA 2026.rox" dan ujian ^\d{10}_ lama gagal, lalu
+   sandaran reka cap masa baharu dan pasangan rosak (aSc kata fail pasangan
+   "missing"). Kini setiap calon mula "<cap masa 10 digit>_" dalam teks
+   imbasan dicuba dan bait sebelum calon disahkan sama dengan panjang nama
+   calon (bait panjang) — hanya nama sebenar lulus; calon yang gagal
+   dilangkau dan padanan ".rox" berikutnya dicari. Pulang null hanya jika
+   betul-betul tiada nama yang sah. */
 function arcNamaRoxDariSpl(splBait){
   const cari=arcCariSemua(splBait, arcBaitCorak(".rox"));
   for(const j of cari){
     let mula=j;
-    while(mula>0 && splBait[mula-1]>=0x20 && splBait[mula-1]<=0x7E && (j-mula)<80) mula--;
+    while(mula>0 && splBait[mula-1]>=0x20 && splBait[mula-1]<=0x7E && (j-mula)<200) mula--;
     const teks=arcBaitKeTeks(splBait, mula, j+4-mula);
-    if(/^\d{10}_.+\.rox$/.test(teks)) return teks;
+    for(let p=0;p+11<teks.length;p++){
+      if(!/^\d{10}_/.test(teks.slice(p,p+11))) continue;
+      const nama=teks.slice(p);
+      const mulaNama=mula+p;
+      if(mulaNama===0 || splBait[mulaNama-1]!==nama.length) continue;
+      return nama;
+    }
   }
   return null;
 }
@@ -2192,8 +2208,8 @@ function arcLukisSenaraiPembeli(el, senarai, kod){
         const j=await arcPanggilBackend("ambilHasil", {id:r.id, kod:kod});
         if(!j.ok){ alert(j.ralat||"Gagal ambil fail."); return; }
         const spl=arcB64KeBait(j.splB64), rox=arcB64KeBait(j.roxB64);
-        const thn=j.tarikhMula ? String(j.tarikhMula).slice(0,4) : "2026";
-        const namaRox=arcNamaRoxDariSpl(spl) || arcNamaFailRox(j.namaPendek||r.namaPendek, thn);
+        const namaRox=arcNamaRoxDariSpl(spl);
+        if(!namaRox){ alert("Nama fail pasangan tidak dapat dibaca dari fail relief. Sila hubungi admin untuk jana semula fail anda."); return; }
         const zip=arcBinaZip([{nama:"main.spl", data:spl}, {nama:namaRox, data:rox}]);
         arcMuatTurun("Relief-"+r.kod+"-"+(j.tarikhMula||"")+".zip", zip, "application/zip");
       });
@@ -2207,8 +2223,8 @@ async function arcAmbilPasang(r, kod, li){
     const j=await arcPanggilBackend("ambilHasil", {id:r.id, kod:kod});
     if(!j.ok) throw new Error(j.ralat||"Gagal ambil fail.");
     const spl=arcB64KeBait(j.splB64), rox=arcB64KeBait(j.roxB64);
-    const thn=j.tarikhMula ? String(j.tarikhMula).slice(0,4) : "2026";
-    const namaRox=arcNamaRoxDariSpl(spl) || arcNamaFailRox(j.namaPendek||r.namaPendek, thn);
+    const namaRox=arcNamaRoxDariSpl(spl);
+    if(!namaRox) throw new Error("Nama fail pasangan tidak dapat dibaca dari fail relief. Sila hubungi admin untuk jana semula fail anda.");
     const hasil={spl:spl, rox:rox, namaRox:namaRox, dataRoz:{sekolah:"", namaPendek:j.namaPendek||r.namaPendek}};
     let handle=null;
     try{ handle=await arcFolderBaca(); }catch(e){}
@@ -2228,8 +2244,8 @@ async function arcAmbilPasang(r, kod, li){
         const j2=await arcPanggilBackend("ambilHasil", {id:r.id, kod:kod});
         if(!j2.ok) throw new Error(j2.ralat||"Gagal ambil fail.");
         const spl2=arcB64KeBait(j2.splB64), rox2=arcB64KeBait(j2.roxB64);
-        const thn2=j2.tarikhMula ? String(j2.tarikhMula).slice(0,4) : "2026";
-        const namaRox2=arcNamaRoxDariSpl(spl2) || arcNamaFailRox(j2.namaPendek||r.namaPendek, thn2);
+        const namaRox2=arcNamaRoxDariSpl(spl2);
+        if(!namaRox2) throw new Error("Nama fail pasangan tidak dapat dibaca dari fail relief. Sila hubungi admin untuk jana semula fail anda.");
         const zip=arcBinaZip([{nama:"main.spl", data:spl2}, {nama:namaRox2, data:rox2}]);
         arcMuatTurun("Relief-"+r.kod+"-"+(j2.tarikhMula||"")+".zip", zip, "application/zip");
         const am=document.createElement("div");
@@ -2547,7 +2563,7 @@ function arcPasangAdmin(){
   // Lencana mod (ping) — seperti Portal lama.
   arcPanggilBackend("ping", {}).then((j)=>{
     const lencana=document.getElementById("lencanaMod");
-    if(j && j.ok){ lencana.textContent=(j.mod==="demo")?"Mod Demo — data hanya dalam pelayar ini":"Dalam talian — Komersial v2.2.1"; lencana.classList.toggle("demo", j.mod==="demo"); }
+    if(j && j.ok){ lencana.textContent=(j.mod==="demo")?"Mod Demo — data hanya dalam pelayar ini":"Dalam talian — Komersial v2.2.2"; lencana.classList.toggle("demo", j.mod==="demo"); }
   }).catch(()=>{});
   try{
     const pinSesi=sessionStorage.getItem("arc_pin");

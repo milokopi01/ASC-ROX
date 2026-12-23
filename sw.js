@@ -1,5 +1,5 @@
-/* Penukar Relief aSc v2.2.1 — Service Worker (luar talian untuk Hantar .roz Sahaja) */
-const ARC_CACHE = 'arc-relief-v2-2-1';
+/* Penukar Relief aSc v2.2.2 — Service Worker (luar talian untuk Hantar .roz Sahaja) */
+const ARC_CACHE = 'arc-relief-v2-2-2';
 const ARC_FAIL_CACHE = ['index.html', 'manifest.json', 'ikon.svg'];
 
 self.addEventListener('install', (e) => {
